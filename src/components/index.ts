@@ -1,0 +1,3 @@
+// Shared components: KneeDial, LegFigure, LiveChart, KpiCard, StatusBar …
+// Placeholder: implemented in Prompts 3–4 (see docs/SOFTWARE_PLAN.md).
+export {};

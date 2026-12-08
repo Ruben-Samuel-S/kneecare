@@ -1,0 +1,28 @@
+# deps
+node_modules
+
+# build
+dist
+dev-dist
+*.tsbuildinfo
+
+# tests
+coverage
+playwright-report
+test-results
+blob-report
+playwright/.cache
+
+# env / editor
+.env
+.env.*
+!.env.example
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+.DS_Store
+*.log
+
+# Claude Code local settings
+.claude/settings.local.json

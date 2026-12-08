@@ -1,0 +1,815 @@
+{
+  "protocol": "2.0",
+  "description": "Byte-level test vectors for the Smart Knee Orthosis BLE protocol v2.0 (docs/PROTOCOL.md). Hex is space-separated bytes in wire order. Both the ESP32 firmware and the web app must pass every case.",
+  "units": {
+    "knee": "deg",
+    "thigh": "deg",
+    "shank": "deg",
+    "gyro": "deg/s",
+    "t": "ms since boot"
+  },
+  "packets": [
+    {
+      "name": "normal_stance",
+      "description": "Mid-stance while walking: calibrated, cue enabled, no events.",
+      "hex": "e8 03 40 e2 01 00 e2 04 1c 07 3a 02 3c fe 01 00 00 00 11 57",
+      "fields": {
+        "seq": 1000,
+        "t_ms": 123456,
+        "knee_cdeg": 1250,
+        "thigh_cdeg": 1820,
+        "shank_cdeg": 570,
+        "shank_gyro_ddps": -452,
+        "phase": 1,
+        "events": 0,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 1000,
+        "t": 123456,
+        "knee": 12.5,
+        "thigh": 18.2,
+        "shank": 5.7,
+        "gyro": -45.2,
+        "phase": 1,
+        "events": 0,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "normal_heel_strike",
+      "description": "Heel strike event at the start of stance.",
+      "hex": "e9 03 54 e2 01 00 36 01 60 09 2a 08 ae fc 01 01 00 00 11 57",
+      "fields": {
+        "seq": 1001,
+        "t_ms": 123476,
+        "knee_cdeg": 310,
+        "thigh_cdeg": 2400,
+        "shank_cdeg": 2090,
+        "shank_gyro_ddps": -850,
+        "phase": 1,
+        "events": 1,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 1001,
+        "t": 123476,
+        "knee": 3.1,
+        "thigh": 24,
+        "shank": 20.9,
+        "gyro": -85,
+        "phase": 1,
+        "events": 1,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": true,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "swing_peak",
+      "description": "Peak swing flexion 62.34 deg, shank gyro at mid-swing peak +312.5 deg/s.",
+      "hex": "10 04 60 e5 01 00 5a 18 51 04 f7 eb 35 0c 02 00 00 00 11 56",
+      "fields": {
+        "seq": 1040,
+        "t_ms": 124256,
+        "knee_cdeg": 6234,
+        "thigh_cdeg": 1105,
+        "shank_cdeg": -5129,
+        "shank_gyro_ddps": 3125,
+        "phase": 2,
+        "events": 0,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 86
+      },
+      "decoded": {
+        "seq": 1040,
+        "t": 124256,
+        "knee": 62.34,
+        "thigh": 11.05,
+        "shank": -51.29,
+        "gyro": 312.5,
+        "phase": 2,
+        "events": 0,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 86,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "toe_off",
+      "description": "Toe-off event at the start of swing.",
+      "hex": "06 04 98 e4 01 00 23 0f 30 fd 0d ee 44 f8 02 02 00 00 11 57",
+      "fields": {
+        "seq": 1030,
+        "t_ms": 124056,
+        "knee_cdeg": 3875,
+        "thigh_cdeg": -720,
+        "shank_cdeg": -4595,
+        "shank_gyro_ddps": -1980,
+        "phase": 2,
+        "events": 2,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 1030,
+        "t": 124056,
+        "knee": 38.75,
+        "thigh": -7.2,
+        "shank": -45.95,
+        "gyro": -198,
+        "phase": 2,
+        "events": 2,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": true,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "stiff_knee_cue",
+      "description": "Heel strike after a stiff stride: stiff-knee cue fired.",
+      "hex": "98 08 00 71 02 00 18 01 2e 09 16 08 72 fc 01 05 00 00 11 57",
+      "fields": {
+        "seq": 2200,
+        "t_ms": 160000,
+        "knee_cdeg": 280,
+        "thigh_cdeg": 2350,
+        "shank_cdeg": 2070,
+        "shank_gyro_ddps": -910,
+        "phase": 1,
+        "events": 5,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 2200,
+        "t": 160000,
+        "knee": 2.8,
+        "thigh": 23.5,
+        "shank": 20.7,
+        "gyro": -91,
+        "phase": 1,
+        "events": 5,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": true,
+          "toeOff": false,
+          "stiffKneeCue": true,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "hyperextension",
+      "description": "Knee -7.12 deg in stance: hyperextension cue fired.",
+      "hex": "1c 0c 50 b7 02 00 38 fd ae fc 76 ff 78 00 01 08 00 00 11 57",
+      "fields": {
+        "seq": 3100,
+        "t_ms": 178000,
+        "knee_cdeg": -712,
+        "thigh_cdeg": -850,
+        "shank_cdeg": -138,
+        "shank_gyro_ddps": 120,
+        "phase": 1,
+        "events": 8,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 3100,
+        "t": 178000,
+        "knee": -7.12,
+        "thigh": -8.5,
+        "shank": -1.38,
+        "gyro": 12,
+        "phase": 1,
+        "events": 8,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": true
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "imu_error",
+      "description": "Both IMU error flags set, uncalibrated, phase unknown, low battery.",
+      "hex": "05 00 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0c 0f",
+      "fields": {
+        "seq": 5,
+        "t_ms": 2100,
+        "knee_cdeg": 0,
+        "thigh_cdeg": 0,
+        "shank_cdeg": 0,
+        "shank_gyro_ddps": 0,
+        "phase": 0,
+        "events": 0,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 12,
+        "battery_pct": 15
+      },
+      "decoded": {
+        "seq": 5,
+        "t": 2100,
+        "knee": 0,
+        "thigh": 0,
+        "shank": 0,
+        "gyro": 0,
+        "phase": 0,
+        "events": 0,
+        "flags": 12,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 15,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": false,
+          "fsrFitted": false,
+          "thighImuError": true,
+          "shankImuError": true,
+          "cueEnabled": false
+        }
+      }
+    },
+    {
+      "name": "fsr_fitted",
+      "description": "FSR fitted: heel loaded at heel strike.",
+      "hex": "a0 0f 40 0d 03 00 c2 01 4c 09 8a 07 44 fd 01 01 d4 25 13 57",
+      "fields": {
+        "seq": 4000,
+        "t_ms": 200000,
+        "knee_cdeg": 450,
+        "thigh_cdeg": 2380,
+        "shank_cdeg": 1930,
+        "shank_gyro_ddps": -700,
+        "phase": 1,
+        "events": 1,
+        "fsr_heel": 212,
+        "fsr_fore": 37,
+        "flags": 19,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 4000,
+        "t": 200000,
+        "knee": 4.5,
+        "thigh": 23.8,
+        "shank": 19.3,
+        "gyro": -70,
+        "phase": 1,
+        "events": 1,
+        "flags": 19,
+        "fsrHeel": 212,
+        "fsrFore": 37,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": true,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": true,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "seq_wrap",
+      "description": "Last sequence number before wrap (65535) and t_ms near the u32 maximum.",
+      "hex": "ff ff d8 fe ff ff 94 11 e8 03 54 f2 c4 09 02 00 00 00 11 57",
+      "fields": {
+        "seq": 65535,
+        "t_ms": 4294967000,
+        "knee_cdeg": 4500,
+        "thigh_cdeg": 1000,
+        "shank_cdeg": -3500,
+        "shank_gyro_ddps": 2500,
+        "phase": 2,
+        "events": 0,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 65535,
+        "t": 4294967000,
+        "knee": 45,
+        "thigh": 10,
+        "shank": -35,
+        "gyro": 250,
+        "phase": 2,
+        "events": 0,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "seq_after_wrap",
+      "description": "First sequence number after wrap (0).",
+      "hex": "00 00 ec fe ff ff 66 12 1a 04 b4 f1 32 0a 02 00 00 00 11 57",
+      "fields": {
+        "seq": 0,
+        "t_ms": 4294967020,
+        "knee_cdeg": 4710,
+        "thigh_cdeg": 1050,
+        "shank_cdeg": -3660,
+        "shank_gyro_ddps": 2610,
+        "phase": 2,
+        "events": 0,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 17,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 0,
+        "t": 4294967020,
+        "knee": 47.1,
+        "thigh": 10.5,
+        "shank": -36.6,
+        "gyro": 261,
+        "phase": 2,
+        "events": 0,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    },
+    {
+      "name": "boot_all_zero",
+      "description": "First packet after boot: everything zero.",
+      "hex": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "fields": {
+        "seq": 0,
+        "t_ms": 0,
+        "knee_cdeg": 0,
+        "thigh_cdeg": 0,
+        "shank_cdeg": 0,
+        "shank_gyro_ddps": 0,
+        "phase": 0,
+        "events": 0,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 0,
+        "battery_pct": 0
+      },
+      "decoded": {
+        "seq": 0,
+        "t": 0,
+        "knee": 0,
+        "thigh": 0,
+        "shank": 0,
+        "gyro": 0,
+        "phase": 0,
+        "events": 0,
+        "flags": 0,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 0,
+        "eventBits": {
+          "heelStrike": false,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": false,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": false
+        }
+      }
+    },
+    {
+      "name": "reserved_bits_ignored",
+      "description": "Reserved bits in events (bits 4-7) and flags (bits 5-7) are set; receivers mask them off.",
+      "hex": "ea 03 40 e2 01 00 e2 04 1c 07 3a 02 3c fe 01 f1 00 00 f1 57",
+      "fields": {
+        "seq": 1002,
+        "t_ms": 123456,
+        "knee_cdeg": 1250,
+        "thigh_cdeg": 1820,
+        "shank_cdeg": 570,
+        "shank_gyro_ddps": -452,
+        "phase": 1,
+        "events": 241,
+        "fsr_heel": 0,
+        "fsr_fore": 0,
+        "flags": 241,
+        "battery_pct": 87
+      },
+      "decoded": {
+        "seq": 1002,
+        "t": 123456,
+        "knee": 12.5,
+        "thigh": 18.2,
+        "shank": 5.7,
+        "gyro": -45.2,
+        "phase": 1,
+        "events": 1,
+        "flags": 17,
+        "fsrHeel": 0,
+        "fsrFore": 0,
+        "battery": 87,
+        "eventBits": {
+          "heelStrike": true,
+          "toeOff": false,
+          "stiffKneeCue": false,
+          "hyperextensionCue": false
+        },
+        "flagBits": {
+          "calibrated": true,
+          "fsrFitted": false,
+          "thighImuError": false,
+          "shankImuError": false,
+          "cueEnabled": true
+        }
+      }
+    }
+  ],
+  "invalidPackets": [
+    {
+      "name": "too_short",
+      "description": "19 bytes.",
+      "hex": "e8 03 40 e2 01 00 e2 04 1c 07 3a 02 3c fe 01 00 00 00 11",
+      "error": "length"
+    },
+    {
+      "name": "too_long",
+      "description": "21 bytes.",
+      "hex": "e8 03 40 e2 01 00 e2 04 1c 07 3a 02 3c fe 01 00 00 00 11 57 00",
+      "error": "length"
+    },
+    {
+      "name": "empty",
+      "description": "0 bytes.",
+      "hex": "",
+      "error": "length"
+    },
+    {
+      "name": "bad_phase",
+      "description": "phase = 3 is not defined.",
+      "hex": "e8 03 40 e2 01 00 e2 04 1c 07 3a 02 3c fe 03 00 00 00 11 57",
+      "error": "phase"
+    },
+    {
+      "name": "battery_over_100",
+      "description": "battery_pct = 101.",
+      "hex": "e8 03 40 e2 01 00 e2 04 1c 07 3a 02 3c fe 01 00 00 00 11 65",
+      "error": "battery"
+    },
+    {
+      "name": "knee_out_of_range",
+      "description": "knee = 200.00 deg (limit +-180).",
+      "hex": "e8 03 40 e2 01 00 20 4e 1c 07 3a 02 3c fe 01 00 00 00 11 57",
+      "error": "range"
+    },
+    {
+      "name": "shank_out_of_range",
+      "description": "shank = -190.00 deg (limit +-180).",
+      "hex": "e8 03 40 e2 01 00 e2 04 1c 07 c8 b5 3c fe 01 00 00 00 11 57",
+      "error": "range"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "wrap_no_drop",
+      "seqs": [65534, 65535, 0, 1],
+      "dropped": 0,
+      "duplicates": 0
+    },
+    {
+      "name": "gap_across_wrap",
+      "seqs": [65534, 1],
+      "dropped": 2,
+      "duplicates": 0
+    },
+    {
+      "name": "simple_gap",
+      "seqs": [10, 13, 14],
+      "dropped": 2,
+      "duplicates": 0
+    },
+    {
+      "name": "duplicate",
+      "seqs": [5, 5, 6],
+      "dropped": 0,
+      "duplicates": 1
+    }
+  ],
+  "commands": [
+    {
+      "name": "start_stream",
+      "description": "START_STREAM",
+      "hex": "01",
+      "decoded": {
+        "type": "START_STREAM"
+      }
+    },
+    {
+      "name": "stop_stream",
+      "description": "STOP_STREAM",
+      "hex": "02",
+      "decoded": {
+        "type": "STOP_STREAM"
+      }
+    },
+    {
+      "name": "calibrate_standing",
+      "description": "CALIBRATE_STANDING",
+      "hex": "10",
+      "decoded": {
+        "type": "CALIBRATE_STANDING"
+      }
+    },
+    {
+      "name": "set_targets_default",
+      "description": "Defaults: swing >= 40 deg, hyperextension limit 0 deg, vibration, intensity 2.",
+      "hex": "20 a0 0f 00 00 01 02",
+      "decoded": {
+        "type": "SET_TARGETS",
+        "swingMinDeg": 40,
+        "hyperLimitDeg": 0,
+        "cueMode": 1,
+        "intensity": 2
+      }
+    },
+    {
+      "name": "set_targets_custom",
+      "description": "swing >= 25.5 deg, limit -5 deg, vibration + audio, intensity 3.",
+      "hex": "20 f6 09 0c fe 03 03",
+      "decoded": {
+        "type": "SET_TARGETS",
+        "swingMinDeg": 25.5,
+        "hyperLimitDeg": -5,
+        "cueMode": 3,
+        "intensity": 3
+      }
+    },
+    {
+      "name": "set_targets_cue_off",
+      "description": "swing >= 70 deg, limit +5 deg, cues off, intensity 1.",
+      "hex": "20 58 1b f4 01 00 01",
+      "decoded": {
+        "type": "SET_TARGETS",
+        "swingMinDeg": 70,
+        "hyperLimitDeg": 5,
+        "cueMode": 0,
+        "intensity": 1
+      }
+    },
+    {
+      "name": "test_cue_vibration",
+      "description": "TEST_CUE vibration",
+      "hex": "30 01",
+      "decoded": {
+        "type": "TEST_CUE",
+        "cue": 1
+      }
+    },
+    {
+      "name": "test_cue_audio",
+      "description": "TEST_CUE audio",
+      "hex": "30 02",
+      "decoded": {
+        "type": "TEST_CUE",
+        "cue": 2
+      }
+    },
+    {
+      "name": "set_rate_25",
+      "description": "SET_RATE 25 Hz",
+      "hex": "40 19",
+      "decoded": {
+        "type": "SET_RATE",
+        "hz": 25
+      }
+    },
+    {
+      "name": "set_rate_50",
+      "description": "SET_RATE 50 Hz",
+      "hex": "40 32",
+      "decoded": {
+        "type": "SET_RATE",
+        "hz": 50
+      }
+    },
+    {
+      "name": "set_rate_100",
+      "description": "SET_RATE 100 Hz",
+      "hex": "40 64",
+      "decoded": {
+        "type": "SET_RATE",
+        "hz": 100
+      }
+    }
+  ],
+  "invalidCommands": [
+    {
+      "name": "unknown_opcode",
+      "hex": "7f",
+      "error": "opcode"
+    },
+    {
+      "name": "empty",
+      "hex": "",
+      "error": "length"
+    },
+    {
+      "name": "set_targets_short",
+      "hex": "20 a0 0f 00 00 01",
+      "error": "length"
+    },
+    {
+      "name": "test_cue_bad_type",
+      "hex": "30 03",
+      "error": "value"
+    },
+    {
+      "name": "set_rate_unsupported",
+      "hex": "40 3c",
+      "error": "value"
+    },
+    {
+      "name": "set_targets_intensity_0",
+      "hex": "20 a0 0f 00 00 01 00",
+      "error": "value"
+    }
+  ],
+  "status": [
+    {
+      "name": "normal",
+      "json": "{\"fw\":\"1.0.0\",\"bat\":87,\"cal\":1,\"hz\":50,\"err\":0}",
+      "decoded": {
+        "firmware": "1.0.0",
+        "battery": 87,
+        "calibrated": true,
+        "rateHz": 50,
+        "errorCode": 0
+      }
+    },
+    {
+      "name": "uncalibrated_error",
+      "json": "{\"fw\":\"1.0.2\",\"bat\":12,\"cal\":0,\"hz\":25,\"err\":3}",
+      "decoded": {
+        "firmware": "1.0.2",
+        "battery": 12,
+        "calibrated": false,
+        "rateHz": 25,
+        "errorCode": 3
+      }
+    }
+  ],
+  "invalidStatus": [
+    {
+      "name": "not_json",
+      "json": "fw=1.0.0",
+      "error": "json"
+    },
+    {
+      "name": "battery_out_of_range",
+      "json": "{\"fw\":\"1.0.0\",\"bat\":140,\"cal\":1,\"hz\":50,\"err\":0}",
+      "error": "schema"
+    },
+    {
+      "name": "missing_field",
+      "json": "{\"fw\":\"1.0.0\",\"bat\":87}",
+      "error": "schema"
+    }
+  ]
+}
