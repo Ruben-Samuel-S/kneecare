@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-Smart Knee Orthosis: a clinic-grade web dashboard that connects to an ESP32 knee brace over
-Web Bluetooth for live gait monitoring, calibration, session reports, progress and validation.
+**KNEECARE** (tagline "Smart Knee Orthosis") is a clinic-grade web dashboard that connects to
+an ESP32 knee brace over Web Bluetooth for live gait monitoring, calibration, session reports,
+progress and validation.
 
 **Always read `docs/SOFTWARE_PLAN.md` before starting a task.** It is the spec: screens
 (Section 3), architecture (4), BLE contract (5), algorithms (6), data model (7) and quality
@@ -70,6 +71,24 @@ firmware/          ESP32 code (hardware track)
 - Git: feature branches, small PRs, Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`,
   `chore:`). PR template asks for screenshots. Husky runs lint-staged on commit.
 
+## UI reference and branding
+
+- Brand: **KNEECARE**, tagline "Smart Knee Orthosis", strapline "Monitor · Analyse · Improve".
+  Use KNEECARE in the sidebar, title bar, PWA manifest and reports. Protocol docs keep the
+  hardware name (Smart Knee Orthosis, device `SKO-Brace-XXXX`).
+- Visual reference for every screen: [`docs/ui-reference.webp`](docs/ui-reference.webp):
+  navy sidebar with icon + label nav, white cards on a light blue-grey page, cyan accents,
+  KPI cards with an icon and trend arrows. Follow its look, but these decisions override it:
+  - Live screen keeps the plan's **huge knee angle on a semicircular dial** plus the
+    2-segment leg SVG (no product photo).
+  - **No step symmetry or step-time asymmetry**: the brace senses one leg (plan 1.3). Use
+    stance %, cadence or fault rate instead.
+  - "Foot contact" is shown only when the FSR-fitted flag is set.
+  - No "success rate" KPI on Home; show real numbers (patients, sessions, strides this week).
+  - Targets are the plan's: minimum peak swing flexion, hyperextension limit, cue mode.
+  - The calibration wizard (not in the image) is required, designed in the same style.
+  - Validation shows MAE, RMSE, max error, n and R².
+
 ## Design system (plan Section 2.3)
 
 Tokens live in `src/index.css` as CSS variables (light + `.dark`) and are exposed to Tailwind:
@@ -92,6 +111,9 @@ slots (`background`, `card`, `muted`, `destructive`, `ring`, `border`) map onto 
   `6e400001-…`. Change it only with the hardware team and update PROTOCOL.md + vectors.
 - The ESP32 is the source of truth for live cues. The app mirrors the algorithms for replay,
   cross-checks and Demo mode.
+- All analysis goes through `OnlineGaitAnalyzer` (`src/core/analysis/online.ts`), sample by
+  sample: live (in the worker via `AnalysisHost`), replay and saved sessions
+  (`analyzeSamples`). Do not write a second batch path; packet event bits are not used.
 - Patients are stored by code (`P-001`), never full name. All data stays on the device.
 - Web Bluetooth needs Chrome/Edge (not iOS/Safari). Demo mode must always work without it.
 

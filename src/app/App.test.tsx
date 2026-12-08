@@ -5,9 +5,7 @@ import { App } from './App';
 describe('App', () => {
   it('renders the home page', () => {
     render(<App />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Smart Knee Orthosis' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'KNEECARE' })).toBeInTheDocument();
   });
 
   it('toggles dark mode', async () => {

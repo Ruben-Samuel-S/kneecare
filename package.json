@@ -2,7 +2,7 @@
   "name": "smart-knee-orthosis",
   "private": true,
   "version": "0.1.0",
-  "description": "Smart Knee Orthosis: real-time gait monitoring and rehabilitation feedback dashboard",
+  "description": "KNEECARE (Smart Knee Orthosis): real-time gait monitoring and rehabilitation feedback dashboard",
   "type": "module",
   "engines": {
     "node": ">=20.19"

@@ -21,10 +21,8 @@ export function HomePlaceholder() {
         <div className="flex items-center gap-3">
           <Activity className="size-8 text-accent" aria-hidden="true" />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Smart Knee Orthosis</h1>
-            <p className="text-sm text-muted-foreground">
-              Real-time gait monitoring and rehabilitation feedback
-            </p>
+            <h1 className="text-2xl font-bold tracking-tight">KNEECARE</h1>
+            <p className="text-sm text-muted-foreground">Smart Knee Orthosis</p>
           </div>
         </div>
         <Button

@@ -1,3 +1,10 @@
-// filters, gaitEvents, strides, faults, gaitCycle, validation (Section 6)
-// Placeholder: implemented in Prompt 2 (see docs/SOFTWARE_PLAN.md).
-export {};
+// Gait analysis: the TypeScript mirror of the firmware algorithms (plan Section 6).
+export * from './stats';
+export * from './filters';
+export * from './gaitEvents';
+export * from './strides';
+export * from './faults';
+export * from './gaitCycle';
+export * from './validation';
+export * from './summary';
+export * from './online';

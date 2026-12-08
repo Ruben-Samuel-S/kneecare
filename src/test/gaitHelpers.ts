@@ -1,5 +1,6 @@
 // Test helpers: split samples into strides using the heel-strike event bits (ground truth).
 import { EVENT, PHASE, type Sample } from '@/core/protocol';
+import { GaitSimulator, type GaitSimulatorOptions, type StrideKind } from '@/core/sources';
 
 export interface StrideSummary {
   start: number;
@@ -58,4 +59,19 @@ export function splitStrides(samples: readonly Sample[]): StrideSummary[] {
     });
   }
   return out;
+}
+
+/** Simulated recording plus the true stride kind at every sample (for scoring). */
+export function simulate(
+  opts: GaitSimulatorOptions,
+  seconds: number,
+): { samples: Sample[]; kinds: StrideKind[] } {
+  const sim = new GaitSimulator({ calibrated: true, ...opts });
+  const samples: Sample[] = [];
+  const kinds: StrideKind[] = [];
+  for (let i = 0; i < Math.round(seconds * sim.rateHz); i++) {
+    samples.push(sim.next());
+    kinds.push(sim.currentStrideKind);
+  }
+  return { samples, kinds };
 }

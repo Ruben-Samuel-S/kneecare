@@ -19,8 +19,8 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Smart Knee Orthosis',
-        short_name: 'Knee Orthosis',
+        name: 'KNEECARE · Smart Knee Orthosis',
+        short_name: 'KNEECARE',
         description:
           'Real-time gait monitoring and rehabilitation feedback for the smart knee brace.',
         theme_color: '#15397A',
@@ -58,7 +58,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/core/**/*.ts'],
-      exclude: ['src/core/**/index.ts', 'src/core/**/*.test.ts', 'src/core/workers/**'],
+      exclude: [
+        'src/core/**/index.ts',
+        'src/core/**/*.test.ts',
+        'src/core/workers/analysis.worker.ts',
+        'src/core/workers/client.ts',
+      ],
       reporter: ['text', 'html', 'lcov'],
       // Plan Section 8: at least 80% in src/core.
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },

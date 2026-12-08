@@ -391,7 +391,7 @@ export class GaitSimulator {
       kneeTrue = this.amp * prof.knee.value(p);
       thighTrue = prof.thigh.value(p);
       shankRate = (prof.thigh.slope(p) - this.amp * prof.knee.slope(p)) / T;
-      shankRate += this.pulse(p, 0.012, T, 14, -110) + this.pulse(p, prof.toeOff, T, 18, -60);
+      shankRate += this.pulse(p, 0.012, T, 14, -110) + this.pulse(p, prof.toeOff, T, 20, -150);
       phase = p < prof.toeOff ? PHASE.STANCE : PHASE.SWING;
 
       if (this.fsrFitted) {

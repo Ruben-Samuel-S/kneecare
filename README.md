@@ -1,7 +1,7 @@
-# Smart Knee Orthosis
+# KNEECARE · Smart Knee Orthosis
 
-Web dashboard for the Smart Knee Orthosis: real-time gait monitoring and rehabilitation
-feedback over Web Bluetooth. BM4V37 Assistive Technology, CIT.
+KNEECARE is the web dashboard for the Smart Knee Orthosis: real-time gait monitoring and
+rehabilitation feedback over Web Bluetooth. BM4V37 Assistive Technology, CIT.
 
 > Work in progress. The full README (screenshots, features, architecture) arrives with the v1.0
 > release. The spec is [docs/SOFTWARE_PLAN.md](docs/SOFTWARE_PLAN.md).
