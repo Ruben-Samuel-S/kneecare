@@ -104,6 +104,9 @@ slots (`background`, `card`, `muted`, `destructive`, `ring`, `border`) map onto 
 - 8 px spacing grid (Tailwind steps 2, 4, 6, 8 …).
 - Dark mode is class-based (`html.dark`), stored in localStorage `sko-theme`.
 - When adding a shadcn component, read `src/components/ui/README.md` (accent hover fix).
+- Building blocks: `PageHeader`, `SectionCard`, `KpiCard`, `StatusBadge`, `ConnectionBadge`,
+  `EmptyState`, `ConfirmDialog` (`src/components`). Parts a later prompt wires up are marked
+  with `BuildNote` ("… arrives in Prompt N"); remove the note when that prompt lands.
 
 ## Domain notes
 

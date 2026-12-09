@@ -2,7 +2,7 @@
 @import 'tw-animate-css';
 @import '@fontsource-variable/inter';
 
-/* Dark mode is class-based: <html class="dark"> (see src/app/theme.ts). */
+/* Dark mode is class-based: <html class="dark"> (see src/lib/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
@@ -30,6 +30,21 @@
   --surface-page: #f7fafe; /* page background */
   --text: #1a1f36;
   --text-muted: #4a5568;
+
+  /*
+   * "Ink" colours: status text on tinted badges. They pass AA on white and on their own
+   * 10–15% tint (warning-ink is a darker amber because #D68910 fails as text).
+   */
+  --success-ink: #1a7340;
+  --warning-ink: #8a5300;
+  --danger-ink: #b03224;
+  --info-ink: #15397a;
+
+  /* Sidebar (navy, as in docs/ui-reference.webp) */
+  --sidebar: #15397a;
+  --sidebar-deep: #0e2a5e;
+  --sidebar-foreground: #dbe6f7;
+  --sidebar-active: rgb(255 255 255 / 0.14);
 
   /* shadcn/ui slots */
   --background: var(--surface-page);
@@ -63,6 +78,15 @@
   --text-muted: #a0aec0;
   --accent-foreground: #0b1b3a;
 
+  --success-ink: #6fdc9a;
+  --warning-ink: #f6c35b;
+  --danger-ink: #f6a39a;
+  --info-ink: #7dd3fc;
+
+  --sidebar: #0b1a38;
+  --sidebar-deep: #08132a;
+  --sidebar-foreground: #c7d4ea;
+
   --secondary: #1e3a6e;
   --secondary-foreground: #e2e8f0;
   --muted: #243247;
@@ -88,6 +112,14 @@
   --color-surface-page: var(--surface-page);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
+  --color-info-ink: var(--info-ink);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-deep: var(--sidebar-deep);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -11,6 +11,9 @@ const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base,
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -55,6 +58,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     css: false,
+    // Lazy screens and the live engine are slower to load under coverage instrumentation.
+    testTimeout: 15_000,
     coverage: {
       provider: 'v8',
       include: ['src/core/**/*.ts'],

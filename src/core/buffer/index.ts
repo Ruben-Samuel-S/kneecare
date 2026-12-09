@@ -1,2 +1,3 @@
-// Fixed-size sample buffer for the live UI (last 30 s at 50 Hz).
+// Fixed-size sample buffer for the live UI and the session recorder (10 s raw chunks).
 export * from './RingBuffer';
+export * from './SessionRecorder';
