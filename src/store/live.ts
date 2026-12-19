@@ -20,6 +20,9 @@ export interface FaultAlert {
 export interface SessionResult {
   recording: Recording;
   analysis: SessionAnalysis;
+  /** Id of the saved session (opens its report); null if nothing was recorded or saving failed. */
+  sessionId: number | null;
+  saveError: string | null;
 }
 
 /** Most alerts on screen at once; older ones drop off. */
@@ -30,7 +33,7 @@ interface LiveState {
   kpis: LiveKpis;
   lastStride: StrideMetrics | null;
   alerts: FaultAlert[];
-  /** The session just stopped (in memory until saving arrives in Prompt 6). */
+  /** The session just stopped (saved to this device unless `saveError` says otherwise). */
   lastResult: SessionResult | null;
   resetLive: () => void;
   applyUpdate: (u: { strides: StrideMetrics[]; faults: FaultEvent[]; kpis: LiveKpis }) => void;

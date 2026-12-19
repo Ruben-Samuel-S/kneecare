@@ -24,7 +24,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { db, getHomeStats, getRecentSessions } from '@/data';
+// Direct imports keep the backup/validation code (Zod) out of the first page's bundle.
+import { db } from '@/data/db';
+import { getHomeStats, getRecentSessions } from '@/data/queries';
 import { isWebBluetoothSupported } from '@/lib/browser';
 import { formatDateTime, formatElapsed, formatNumber } from '@/lib/format';
 import { useLiveQuery } from '@/lib/useLiveQuery';

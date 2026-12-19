@@ -1,3 +1,5 @@
+import { CUE_MODE, type CueMode } from '@/core/protocol/constants';
+
 /** Elapsed time as mm:ss, or h:mm:ss from one hour. */
 export function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -31,3 +33,10 @@ export function formatDateTime(epochMs: number): string {
 export function sideLabel(side: 'L' | 'R'): string {
   return side === 'L' ? 'Left leg' : 'Right leg';
 }
+
+export const CUE_LABEL: Record<CueMode, string> = {
+  [CUE_MODE.OFF]: 'Off',
+  [CUE_MODE.VIBRATION]: 'Vibration',
+  [CUE_MODE.AUDIO]: 'Audio',
+  [CUE_MODE.BOTH]: 'Both',
+};

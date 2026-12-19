@@ -10,7 +10,7 @@ import {
   Vibrate,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
@@ -77,6 +77,8 @@ export function LivePage() {
   const source = useConnection((s) => s.source);
   const recording = useSession((s) => s.recording);
   const cueOn = useSession((s) => s.targets.cueMode !== CUE_MODE.OFF);
+  const patient = useSession((s) => s.patient);
+  const navigate = useNavigate();
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A recording stays on screen (with Stop) even if the brace is lost for good.
@@ -108,7 +110,9 @@ export function LivePage() {
     setStopping(true);
     setError(null);
     try {
-      await liveHub.stopRecording();
+      const result = await liveHub.stopRecording();
+      // Stop opens the report (plan 3.4); if saving failed the summary below offers a retry.
+      if (result?.sessionId) void navigate(`/session/${result.sessionId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -213,6 +217,14 @@ export function LivePage() {
                 {cueOn ? 'on' : 'off'}
               </Label>
             </div>
+            {!patient && (
+              <p className="text-sm text-muted-foreground">
+                No patient selected: the session is saved without one.{' '}
+                <Link to="/patients" className="font-medium text-foreground underline">
+                  Choose a patient
+                </Link>
+              </p>
+            )}
             {source === 'demo' && (
               <div className="ml-auto">
                 <DemoControls />

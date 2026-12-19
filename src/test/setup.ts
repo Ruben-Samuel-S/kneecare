@@ -3,8 +3,9 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-// Screens are lazy-loaded: the first import of one can be slow on a busy test run.
-configure({ asyncUtilTimeout: 5000 });
+// Screens are lazy-loaded (the report one with Recharts): the first import can be slow on a
+// busy or coverage-instrumented run.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();

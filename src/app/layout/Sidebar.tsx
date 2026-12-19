@@ -11,7 +11,7 @@ export function Sidebar() {
   const { pathname } = useLocation();
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-[72px] shrink-0 flex-col bg-gradient-to-b from-sidebar to-sidebar-deep text-sidebar-foreground lg:w-64">
+    <aside className="sticky top-0 flex h-dvh w-[72px] shrink-0 flex-col bg-gradient-to-b from-sidebar to-sidebar-deep text-sidebar-foreground lg:w-64 print:hidden">
       <Link
         to="/"
         className="flex h-16 items-center justify-center px-4 lg:justify-start lg:px-5"

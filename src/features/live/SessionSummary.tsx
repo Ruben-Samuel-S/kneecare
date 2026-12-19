@@ -1,49 +1,52 @@
-import { CheckCircle2, X } from 'lucide-react';
-import { BuildNote } from '@/components/BuildNote';
+import { AlertTriangle, RotateCcw, X } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { SectionCard } from '@/components/SectionCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { formatElapsed, formatNumber } from '@/lib/format';
 import { useLive } from '@/store/live';
+import { liveHub } from '@/store/liveHub';
 
-/** Shown after Stop: what was recorded (kept in memory until saving arrives in Prompt 6). */
+/**
+ * Shown after Stop only when the session did not reach its report: nothing was recorded, or
+ * saving to this device failed (with a retry, so the recording is not lost).
+ */
 export function SessionSummary() {
   const result = useLive((s) => s.lastResult);
   const clear = useLive((s) => s.setResult);
-  if (!result) return null;
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  if (!result || result.sessionId !== null) return null;
 
   const { summary } = result.analysis;
-  const rows: [string, string][] = [
-    ['Recorded', formatElapsed(result.recording.spanMs)],
-    ['Strides', formatNumber(summary.strideCount)],
-    [
-      'Cadence',
-      summary.meanCadence === null ? '—' : `${formatNumber(summary.meanCadence)} steps/min`,
-    ],
-    [
-      'Mean peak swing flexion',
-      summary.meanPeakSwingDeg === null ? '—' : `${formatNumber(summary.meanPeakSwingDeg, 1)}°`,
-    ],
-    ['Stance', summary.meanStancePct === null ? '—' : `${formatNumber(summary.meanStancePct)}%`],
-    ['Fault rate', summary.faultRatePct === null ? '—' : `${formatNumber(summary.faultRatePct)}%`],
-    ['Stiff knee', formatNumber(summary.stiffKneeCount)],
-    ['Hyperextension', formatNumber(summary.hyperextensionCount)],
-    [
-      'Raw data',
-      `${formatNumber(result.recording.sampleCount)} samples · ${result.recording.chunks.length} × 10 s chunks`,
-    ],
-    ['Marked events', formatNumber(result.recording.markers.length)],
-  ];
+  const empty = result.recording.sampleCount === 0;
+
+  const retry = async () => {
+    setBusy(true);
+    try {
+      const r = await liveHub.retrySave();
+      if (r?.sessionId) void navigate(`/session/${r.sessionId}`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <SectionCard
-      title="Session recorded"
-      description="Summary of the session you just stopped."
+      title={empty ? 'Nothing recorded' : 'Session not saved'}
+      description={
+        empty
+          ? 'No samples arrived while recording, so there is nothing to save.'
+          : `${formatElapsed(result.recording.spanMs)} recorded · ${formatNumber(summary.strideCount)} strides. It is still in memory: save it before closing this tab.`
+      }
       actions={
         <>
-          <StatusBadge tone="success" icon={CheckCircle2}>
-            Complete
-          </StatusBadge>
+          {!empty && (
+            <StatusBadge tone="danger" icon={AlertTriangle}>
+              Not saved
+            </StatusBadge>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -55,17 +58,16 @@ export function SessionSummary() {
         </>
       }
     >
-      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="tnum font-semibold">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <BuildNote className="mt-4">
-        Saving to this device and the full report arrive in Prompt 6
-      </BuildNote>
+      {!empty && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm font-medium text-danger-ink">
+            {result.saveError}
+          </p>
+          <Button onClick={retry} disabled={busy}>
+            <RotateCcw aria-hidden="true" /> {busy ? 'Saving…' : 'Try saving again'}
+          </Button>
+        </div>
+      )}
     </SectionCard>
   );
 }

@@ -145,7 +145,7 @@ export function StatusBar() {
   return (
     <header
       aria-label="Session status"
-      className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/75 md:px-6"
+      className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/75 md:px-6 print:hidden"
     >
       <PatientChip />
       <div className="mx-1 hidden h-8 w-px bg-border sm:block" aria-hidden="true" />

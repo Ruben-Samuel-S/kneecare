@@ -1,6 +1,5 @@
 import { Download, Trash2, Upload } from 'lucide-react';
-import { useState } from 'react';
-import { BuildNote } from '@/components/BuildNote';
+import { useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
@@ -9,14 +8,65 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { PROTOCOL_VERSION } from '@/core/protocol';
-import { clearAllData, db } from '@/data';
+import { backupFileName, clearAllData, db, exportAll, importAll } from '@/data';
+import { downloadText } from '@/lib/download';
+import { selectPatient } from '@/store/liveActions';
 import { useSettings } from '@/store/settings';
 
 /** Settings (plan 3 / 7): theme, data export/import, delete all data. */
 export function SettingsPage() {
   const theme = useSettings((s) => s.theme);
   const setTheme = useSettings((s) => s.setTheme);
-  const [deleted, setDeleted] = useState(false);
+  const [status, setStatus] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const exportData = async () => {
+    setBusy('export');
+    setStatus(null);
+    try {
+      const data = await exportAll(db);
+      downloadText(backupFileName(), JSON.stringify(data), 'application/json');
+      setStatus({
+        tone: 'success',
+        text: `Exported ${data.patients.length} patients and ${data.sessions.length} sessions`,
+      });
+    } catch (e) {
+      setStatus({ tone: 'danger', text: `Export failed: ${e instanceof Error ? e.message : e}` });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const importFile = async (file: File) => {
+    setBusy('import');
+    setStatus(null);
+    try {
+      let json: unknown;
+      try {
+        json = JSON.parse(await file.text());
+      } catch {
+        setStatus({ tone: 'danger', text: `${file.name} is not a JSON file` });
+        return;
+      }
+      const r = await importAll(db, json);
+      if (!r.ok) {
+        setStatus({ tone: 'danger', text: `Import failed: ${r.error}` });
+        return;
+      }
+      const { patientsAdded, patientsMatched, sessionsAdded, sessionsSkipped } = r.report;
+      setStatus({
+        tone: 'success',
+        text:
+          `Imported ${patientsAdded} new patients and ${sessionsAdded} sessions` +
+          (patientsMatched ? `; ${patientsMatched} patients already existed` : '') +
+          (sessionsSkipped ? `; ${sessionsSkipped} sessions were already here` : ''),
+      });
+    } finally {
+      setBusy(null);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  };
 
   return (
     <>
@@ -59,15 +109,32 @@ export function SettingsPage() {
           className="lg:col-span-2"
         >
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" disabled>
-              <Download aria-hidden="true" /> Export all (JSON)
+            <Button variant="outline" onClick={exportData} disabled={busy !== null}>
+              <Download aria-hidden="true" />{' '}
+              {busy === 'export' ? 'Exporting…' : 'Export all (JSON)'}
             </Button>
-            <Button variant="outline" disabled>
-              <Upload aria-hidden="true" /> Import
+            <Button
+              variant="outline"
+              onClick={() => fileInput.current?.click()}
+              disabled={busy !== null}
+            >
+              <Upload aria-hidden="true" /> {busy === 'import' ? 'Importing…' : 'Import'}
             </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="Backup file to import"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void importFile(file);
+              }}
+            />
             <ConfirmDialog
               trigger={
-                <Button variant="destructive">
+                <Button variant="destructive" disabled={busy !== null}>
                   <Trash2 aria-hidden="true" /> Delete all data
                 </Button>
               }
@@ -77,16 +144,18 @@ export function SettingsPage() {
               destructive
               onConfirm={async () => {
                 await clearAllData(db);
-                setDeleted(true);
+                await selectPatient(null);
+                setStatus({ tone: 'success', text: 'All data deleted' });
               }}
             />
-            {deleted && (
-              <span role="status">
-                <StatusBadge tone="success">All data deleted</StatusBadge>
-              </span>
-            )}
           </div>
-          <BuildNote className="mt-4">Export and import arrive in Prompt 6</BuildNote>
+          <p className="mt-3 text-sm text-muted-foreground">
+            The backup is one JSON file with raw brace data included. Import adds its records to
+            what is here: patients are matched by code and sessions already present are skipped.
+          </p>
+          <div role="status" aria-live="polite" className="mt-3 empty:hidden">
+            {status && <StatusBadge tone={status.tone}>{status.text}</StatusBadge>}
+          </div>
         </SectionCard>
       </div>
     </>

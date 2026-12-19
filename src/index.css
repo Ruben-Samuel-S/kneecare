@@ -63,6 +63,17 @@
   --input: #cbd5e1;
   --ring: var(--accent);
 
+  /*
+   * Report and progress charts (SVG). The brand cyan is too light for a thin line on white
+   * (2.4:1), so light mode uses a deeper cyan (5.3:1); dark mode uses the accent itself.
+   */
+  --chart-line: #0b6fa4;
+  --chart-band: rgb(11 111 164 / 0.16);
+  --chart-target: var(--success-ink);
+  --chart-fault: var(--danger);
+  --chart-grid: var(--border);
+  --chart-axis: var(--text-muted);
+
   /* Shape */
   --radius-card: 12px;
   --radius-input: 8px;
@@ -86,6 +97,10 @@
   --sidebar: #0b1a38;
   --sidebar-deep: #08132a;
   --sidebar-foreground: #c7d4ea;
+
+  --chart-line: #00b0f0;
+  --chart-band: rgb(0 176 240 / 0.18);
+  --chart-fault: #f87171;
 
   --secondary: #1e3a6e;
   --secondary-foreground: #e2e8f0;
@@ -168,5 +183,53 @@
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/*
+ * Print / "Save as PDF" (plan 3.5): A4, light colours whatever the theme, no app chrome.
+ * Elements opt out with Tailwind's print:hidden; cards don't split across pages.
+ */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  .dark {
+    --surface: #ffffff;
+    --surface-page: #ffffff;
+    --text: #1a1f36;
+    --text-muted: #4a5568;
+    --success-ink: #1a7340;
+    --warning-ink: #8a5300;
+    --danger-ink: #b03224;
+    --info-ink: #15397a;
+    --secondary: #e8eef8;
+    --secondary-foreground: #15397a;
+    --muted: #eef2f8;
+    --border: #dde4ee;
+    --input: #cbd5e1;
+    --chart-line: #0b6fa4;
+    --chart-band: rgb(11 111 164 / 0.16);
+    --chart-fault: #c0392b;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+    font-size: 12px;
+  }
+
+  [data-slot='card'],
+  .print-avoid-break {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

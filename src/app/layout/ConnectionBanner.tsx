@@ -34,7 +34,7 @@ export function ConnectionBanner() {
     return (
       <div
         role="status"
-        className="flex items-center gap-3 border-b border-warning/40 bg-warning/15 px-4 py-2 text-sm md:px-8"
+        className="flex items-center gap-3 border-b border-warning/40 bg-warning/15 px-4 py-2 text-sm md:px-8 print:hidden"
       >
         <RefreshCw
           className="size-4 shrink-0 animate-spin text-warning-ink motion-reduce:animate-none"
@@ -51,7 +51,7 @@ export function ConnectionBanner() {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 border-b border-danger/40 bg-danger/10 px-4 py-2 text-sm md:px-8"
+      className="flex flex-wrap items-center gap-3 border-b border-danger/40 bg-danger/10 px-4 py-2 text-sm md:px-8 print:hidden"
     >
       <AlertOctagon className="size-4 shrink-0 text-danger-ink" aria-hidden="true" />
       <p className="flex-1 font-medium text-danger-ink">

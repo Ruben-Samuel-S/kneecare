@@ -100,7 +100,7 @@ describe('app shell', () => {
     expect(await within(bar).findByText(/^\d+%$/)).toBeInTheDocument();
   });
 
-  it('live screen: dial, controls, Space starts/pauses, Stop shows the summary', async () => {
+  it('live screen: dial, controls, Space starts/pauses, Stop saves and opens the report', async () => {
     renderAt('/session/live');
     await userEvent.click(await screen.findByRole('button', { name: /try demo mode/i }));
     expect(await screen.findByRole('meter', { name: 'Knee angle' })).toBeInTheDocument();
@@ -118,9 +118,13 @@ describe('app shell', () => {
     await userEvent.click(screen.getByRole('switch', { name: /cues on/i }));
     expect(screen.getByRole('switch', { name: /cues off/i })).not.toBeChecked();
 
+    await waitFor(() => expect(liveHub.recordedSamples).toBeGreaterThan(5));
     await userEvent.click(screen.getByRole('button', { name: /stop/i }));
-    expect(await screen.findByRole('heading', { name: 'Session recorded' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Session report' }, { timeout: 8000 }),
+    ).toBeInTheDocument();
     expect(useSession.getState().recording).toBe('idle');
+    expect(await db.sessions.count()).toBe(1);
   });
 
   it('status bar shows patient, REC and a running timer', async () => {
@@ -184,21 +188,29 @@ describe('app shell', () => {
     expect(screen.getByText('Not enough sessions yet')).toBeInTheDocument();
   });
 
-  it('Report shows a stored session', async () => {
+  it('Report of a session without strides', async () => {
     const id = await db.sessions.add({
       patientId: null,
       startedAt: Date.UTC(2026, 11, 8, 10),
       endedAt: null,
       source: 'demo',
       fw: null,
+      deviceName: null,
       calibration: null,
       targetsUsed: { swingMinDeg: 40, hyperLimitDeg: 0, cueMode: 1, intensity: 2 },
       summary: null,
+      gaitCycle: null,
+      faults: [],
+      markers: [],
+      t0: null,
+      sampleCount: 0,
       notes: '',
     } as never);
     renderAt(`/session/${id}`);
-    expect(await screen.findByText(/Demo mode/)).toBeInTheDocument();
-    expect(screen.getByText('Report coming next')).toBeInTheDocument();
+    expect(await screen.findByText(/Demo brace/)).toBeInTheDocument();
+    expect(screen.getByText('Not calibrated in this session')).toBeInTheDocument();
+    expect(screen.getAllByText('No strides')).toHaveLength(2);
+    expect(screen.getByText('No faults in this session.')).toBeInTheDocument();
   });
 });
 

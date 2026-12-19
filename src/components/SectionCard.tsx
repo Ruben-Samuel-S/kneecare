@@ -24,7 +24,7 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        'flex flex-col rounded-card border bg-card text-card-foreground shadow-soft',
+        'print-avoid-break flex flex-col rounded-card border bg-card text-card-foreground shadow-soft',
         className,
       )}
     >

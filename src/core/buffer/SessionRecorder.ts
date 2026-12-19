@@ -31,7 +31,7 @@ export interface Recording {
 /**
  * Collects a live session in memory: raw packets in 10 s chunks (encoded exactly as the
  * brace sends them, so a replay goes through the same parser), plus strides, faults and
- * markers as they arrive. Persisted to IndexedDB in Prompt 6.
+ * markers as they arrive. On Stop, LiveHub saves it to IndexedDB (data/sessions.ts).
  */
 export class SessionRecorder {
   readonly startedAt: number;

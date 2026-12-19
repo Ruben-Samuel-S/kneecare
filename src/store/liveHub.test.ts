@@ -1,14 +1,31 @@
 import { CUE_MODE, CUE_TYPE, DEFAULT_TARGETS, encodeSetTargets } from '@/core/protocol';
 import { MockSource } from '@/core/sources';
 import { createInlineAnalysisWorker } from '@/core/workers';
+import type { SaveSessionInput } from '@/data';
 import { FakeBluetooth, chooserCancelled, sample } from '@/test/fakeBluetooth';
 import { DISCONNECTED, useConnection } from './connection';
 import { useLive } from './live';
 import { LiveHub } from './liveHub';
 import { useSession } from './session';
 
+/** Sessions "saved" by the hub under test (IndexedDB is tested in src/data). */
+let saved: SaveSessionInput[] = [];
+let failSaves = 0;
+
 function newHub() {
-  return new LiveHub({ createWorker: createInlineAnalysisWorker });
+  saved = [];
+  failSaves = 0;
+  return new LiveHub({
+    createWorker: createInlineAnalysisWorker,
+    save: (input) => {
+      if (failSaves > 0) {
+        failSaves--;
+        return Promise.reject(new Error('disk full'));
+      }
+      saved.push(input);
+      return Promise.resolve(saved.length);
+    },
+  });
 }
 
 describe('LiveHub', () => {
@@ -87,8 +104,77 @@ describe('LiveHub', () => {
     expect(analysis.summary.strideCount).toBe(analysis.strides.length);
     expect(analysis.summary.stiffKneeCount).toBeGreaterThan(0);
 
+    // Stop saved the session with what the report needs.
+    expect(result!.sessionId).toBe(1);
+    expect(result!.saveError).toBeNull();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      patientId: null,
+      source: 'demo',
+      deviceName: 'SKO-Brace-DEMO',
+      targetsUsed: DEFAULT_TARGETS,
+      sampleCount: recording.sampleCount,
+      summary: analysis.summary,
+      calibration: null,
+    });
+    expect(saved[0]!.chunks).toBe(recording.chunks);
+
     // a second stop is a no-op
     expect(await hub.stopRecording()).toBeNull();
+  });
+
+  it('saves under the active patient with matching calibration; a failed save can be retried', async () => {
+    await hub.startDemo({ now: () => Date.now() });
+    useSession.getState().setPatient({ id: 7, code: 'P-007', side: 'R' });
+    useSession.getState().setCalibration({
+      at: 1,
+      source: 'demo',
+      deviceName: 'SKO-Brace-DEMO',
+      zeroDeg: 0.4,
+      bendPeakDeg: 63,
+    });
+    hub.startRecording();
+    await vi.advanceTimersByTimeAsync(3000);
+    failSaves = 1;
+    const done = hub.stopRecording();
+    await vi.advanceTimersByTimeAsync(10);
+    const result = await done;
+    expect(result?.sessionId).toBeNull();
+    expect(result?.saveError).toMatch(/disk full/);
+    expect(saved).toHaveLength(0);
+
+    const retried = await hub.retrySave();
+    expect(retried?.sessionId).toBe(1);
+    expect(useLive.getState().lastResult?.saveError).toBeNull();
+    expect(saved[0]).toMatchObject({
+      patientId: 7,
+      calibration: { zeroDeg: 0.4, bendPeakDeg: 63, deviceName: 'SKO-Brace-DEMO' },
+    });
+    // nothing left to save
+    expect((await hub.retrySave())?.sessionId).toBe(1);
+    expect(saved).toHaveLength(1);
+    useSession.getState().setPatient(null);
+    useSession.getState().setCalibration(null);
+  });
+
+  it('a recording with no samples is not saved; replay streams saved samples', async () => {
+    const samples = Array.from({ length: 50 }, (_, i) => sample(i));
+    await hub.startReplay(samples, { name: 'Replay · test', now: () => Date.now() });
+    expect(useConnection.getState()).toMatchObject({
+      status: 'connected',
+      source: 'replay',
+      deviceName: 'Replay · test',
+    });
+    hub.pauseRecording();
+    hub.startRecording();
+    hub.pauseRecording(); // paused before any sample arrived
+    const done = hub.stopRecording();
+    await vi.advanceTimersByTimeAsync(10);
+    const r = await done;
+    expect(r).toMatchObject({ sessionId: null, saveError: null });
+    expect(saved).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(hub.buffer.size).toBeGreaterThan(10);
   });
 
   it('cue toggle and targets go to the store (and the brace)', async () => {

@@ -15,12 +15,14 @@ import {
 import {
   BleSource,
   MockSource,
+  ReplaySource,
   type Activity,
   type BleSourceOptions,
   type ConnectionState,
   type DataSource,
   type GaitPattern,
   type MockSourceOptions,
+  type ReplayOptions,
   type Unsubscribe,
 } from '@/core/sources';
 import {
@@ -31,6 +33,8 @@ import {
   type AnalysisResponse,
   type AnalysisWorkerLike,
 } from '@/core/workers';
+import { db, type CalibrationInfo } from '@/data/db';
+import { saveSession, type SaveSessionInput } from '@/data/sessions';
 import { DISCONNECTED, useConnection } from './connection';
 import { useLive, type SessionResult } from './live';
 import { useSession } from './session';
@@ -44,6 +48,14 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 export interface LiveHubOptions {
   createWorker?: () => AnalysisWorkerLike;
+  /** Stores a stopped session and returns its id (default: IndexedDB). */
+  save?: (input: SaveSessionInput) => Promise<number>;
+}
+
+/** What is fixed when recording starts. */
+interface RecordingMeta {
+  patientId: number | null;
+  targetsUsed: Targets;
 }
 
 const defaultWorker = (): AnalysisWorkerLike =>
@@ -63,6 +75,9 @@ export class LiveHub {
   readonly markers: number[] = [];
 
   private readonly createWorker: () => AnalysisWorkerLike;
+  private readonly save: (input: SaveSessionInput) => Promise<number>;
+  private meta: RecordingMeta | null = null;
+  private unsaved: SaveSessionInput | null = null;
   private source: DataSource | null = null;
   private unsubs: Unsubscribe[] = [];
   private worker: AnalysisWorkerLike | null = null;
@@ -79,6 +94,7 @@ export class LiveHub {
 
   constructor(opts: LiveHubOptions = {}) {
     this.createWorker = opts.createWorker ?? defaultWorker;
+    this.save = opts.save ?? ((input) => saveSession(db, input));
   }
 
   get currentSource(): DataSource | null {
@@ -95,6 +111,11 @@ export class LiveHub {
     await this.attach(
       new MockSource({ calibrated: true, seed: (Date.now() % 99_991) + 1, ...opts }),
     );
+  }
+
+  /** Play recorded samples (a saved session or a CSV) through the live screen. */
+  async startReplay(samples: readonly Sample[], opts: ReplayOptions = {}): Promise<void> {
+    await this.attach(new ReplaySource(samples, opts));
   }
 
   /**
@@ -187,6 +208,7 @@ export class LiveHub {
       return;
     }
     this.recorder = new SessionRecorder(Date.now(), CHUNK_MS);
+    this.meta = { patientId: session.patient?.id ?? null, targetsUsed: session.targets };
     this.events.length = 0;
     this.faults.length = 0;
     this.markers.length = 0;
@@ -201,7 +223,10 @@ export class LiveHub {
     useSession.getState().pause();
   }
 
-  /** Stop recording and return the session (also kept in `useLive().lastResult`). */
+  /**
+   * Stop recording, save the session to this device and return it (also kept in
+   * `useLive().lastResult`). A failed save is reported in `saveError`; `retrySave()` tries again.
+   */
   async stopRecording(): Promise<SessionResult | null> {
     const session = useSession.getState();
     const recorder = this.recorder;
@@ -212,12 +237,73 @@ export class LiveHub {
     const analysis = await this.request((id) => ({ type: 'finish', id }));
     const raw = recorder.finish();
     // The worker's final analysis also holds the strides closed by finish().
-    const result: SessionResult = {
-      recording: { ...raw, strides: analysis.strides, faults: analysis.faults },
-      analysis,
-    };
+    const recording = { ...raw, strides: analysis.strides, faults: analysis.faults };
+    const meta = this.meta ?? { patientId: null, targetsUsed: session.targets };
+    this.meta = null;
+    let result: SessionResult = { recording, analysis, sessionId: null, saveError: null };
+    if (recording.sampleCount > 0) {
+      this.unsaved = this.saveInput(recording, analysis, meta);
+      result = { ...result, ...(await this.trySave()) };
+    }
     useLive.getState().setResult(result);
     return result;
+  }
+
+  /** Try saving the last stopped session again after a failure. */
+  async retrySave(): Promise<SessionResult | null> {
+    const last = useLive.getState().lastResult;
+    if (!last || !this.unsaved) return last;
+    const result = { ...last, ...(await this.trySave()) };
+    useLive.getState().setResult(result);
+    return result;
+  }
+
+  private async trySave(): Promise<Pick<SessionResult, 'sessionId' | 'saveError'>> {
+    const input = this.unsaved;
+    if (!input) return { sessionId: null, saveError: null };
+    try {
+      const sessionId = await this.save(input);
+      this.unsaved = null;
+      return { sessionId, saveError: null };
+    } catch (err) {
+      return {
+        sessionId: null,
+        saveError: `Could not save the session: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+  }
+
+  private saveInput(
+    recording: SessionResult['recording'],
+    analysis: SessionAnalysis,
+    meta: RecordingMeta,
+  ): SaveSessionInput {
+    const conn = useConnection.getState();
+    const kind = this.source?.kind ?? conn.source ?? 'demo';
+    const deviceName = this.source?.deviceName ?? conn.deviceName;
+    const cal = useSession.getState().calibration;
+    // Calibration belongs to this session only if it was done on the same brace.
+    const calibration: CalibrationInfo | null =
+      cal && cal.source === kind && cal.deviceName === deviceName
+        ? { at: cal.at, zeroDeg: cal.zeroDeg, bendPeakDeg: cal.bendPeakDeg, deviceName }
+        : null;
+    return {
+      patientId: meta.patientId,
+      source: kind,
+      fw: conn.firmware,
+      deviceName,
+      calibration,
+      targetsUsed: meta.targetsUsed,
+      startedAt: recording.startedAt,
+      endedAt: recording.endedAt,
+      chunks: recording.chunks,
+      strides: recording.strides,
+      faults: recording.faults,
+      markers: recording.markers,
+      sampleCount: recording.sampleCount,
+      summary: analysis.summary,
+      gaitCycle: analysis.gaitCycle,
+    };
   }
 
   /** "Mark event": remember the current moment. */

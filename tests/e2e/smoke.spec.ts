@@ -41,7 +41,7 @@ test('demo mode shows in the status bar and opens the live screen', async ({ pag
   await expect(bar.getByText(/^\d+%$/)).toBeVisible();
 });
 
-test('live session: record with Space, strides and chart update, Stop shows the summary', async ({
+test('live session: record with Space, strides and chart update, Stop opens the report', async ({
   page,
 }) => {
   await page.goto('/session/live');
@@ -62,9 +62,8 @@ test('live session: record with Space, strides and chart update, Stop shows the 
   await page.getByRole('button', { name: /mark event/i }).click();
 
   await page.getByRole('button', { name: /^stop$/i }).click();
-  const summary = page.getByRole('heading', { name: 'Session recorded' });
-  await expect(summary).toBeVisible();
-  await expect(page.getByText(/samples · [1-9] × 10 s chunks/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Session report' })).toBeVisible();
+  await expect(page).toHaveURL(/\/session\/\d+$/);
 });
 
 test('tablet width collapses the sidebar to icons', async ({ page }) => {
