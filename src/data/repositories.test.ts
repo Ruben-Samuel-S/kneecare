@@ -2,6 +2,7 @@ import { CUE_MODE, DEFAULT_TARGETS } from '@/core/protocol';
 import { sessionInput } from '@/test/sessionFixtures';
 import { backupFileName, exportAll, importAll } from './backup';
 import { createDb, type KneecareDB } from './db';
+import { deleteValidationRun, listValidationRuns, saveValidationRun } from './validationRuns';
 import { createPatient, deletePatient, suggestPatientCode, updatePatient } from './patients';
 import {
   deleteSession,
@@ -176,6 +177,51 @@ describe('sessions', () => {
         n: 3,
       }),
     ).toEqual({ mean: [1.23, 5.68], sd: [0.11, 0], n: 3 });
+  });
+});
+
+describe('validation runs', () => {
+  const result = {
+    n: 12,
+    mae: 2,
+    rmse: 2.4,
+    maxErr: 5,
+    bias: -0.5,
+    r2: 0.97,
+    offsetMs: 240,
+    points: [],
+  };
+
+  it('saves the numbers, lists them newest first with the patient code, and deletes', async () => {
+    const p = await addPatient('P-001');
+    const s1 = await saveSession(d, sessionInput({ patientId: p.id, seconds: 4 }));
+    const s2 = await saveSession(d, sessionInput({ seconds: 4, startedAt: 99 }));
+    const first = await saveValidationRun(d, s1, 'kinovea', result, 10);
+    await saveValidationRun(d, s2, 'goniometer', { ...result, r2: NaN }, 20);
+
+    const runs = await listValidationRuns(d);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]).toMatchObject({ patientCode: null, sessionStartedAt: 99, r2: null });
+    expect(runs[1]).toMatchObject({
+      patientCode: 'P-001',
+      refSource: 'kinovea',
+      offsetMs: 240,
+      mae: 2,
+      bias: -0.5,
+      r2: 0.97,
+      n: 12,
+    });
+    expect(runs[1]).not.toHaveProperty('points');
+    await deleteValidationRun(d, first);
+    expect(await listValidationRuns(d)).toHaveLength(1);
+  });
+
+  it('refuses a run without points or without a session', async () => {
+    const id = await saveSession(d, sessionInput({ seconds: 4 }));
+    await expect(saveValidationRun(d, id, 'kinovea', { ...result, n: 0 })).rejects.toThrow(
+      /no reference point overlaps/,
+    );
+    await expect(saveValidationRun(d, 999, 'kinovea', result)).rejects.toThrow(/no longer exists/);
   });
 });
 

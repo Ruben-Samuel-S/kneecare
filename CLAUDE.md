@@ -10,17 +10,20 @@ rules (8). If a request conflicts with the plan, say so before coding.
 
 ## Commands
 
-| Command                           | What it does                                  |
-| --------------------------------- | --------------------------------------------- |
-| `npm run dev`                     | Vite dev server on http://localhost:5173      |
-| `npm test`                        | Vitest unit + component tests (once)          |
-| `npm run test:watch`              | Vitest in watch mode                          |
-| `npm run test:coverage`           | Coverage for `src/core` (target ≥ 80%)        |
-| `npm run test:e2e`                | Playwright E2E (starts the dev server itself) |
-| `npm run lint` / `lint:fix`       | ESLint, zero warnings allowed                 |
-| `npm run format` / `format:check` | Prettier                                      |
-| `npm run typecheck`               | `tsc -b` (strict)                             |
-| `npm run build`                   | Typecheck + production build to `dist/`       |
+| Command                           | What it does                                               |
+| --------------------------------- | ---------------------------------------------------------- |
+| `npm run dev`                     | Vite dev server on http://localhost:5173                   |
+| `npm test`                        | Vitest unit + component tests (once)                       |
+| `npm run test:watch`              | Vitest in watch mode                                       |
+| `npm run test:coverage`           | Coverage for `src/core` (target ≥ 80%)                     |
+| `npm run test:e2e`                | Playwright E2E (starts the dev server itself)              |
+| `npm run test:pages`              | Release tests: Pages-style build, install, offline, update |
+| `npm run perf`                    | 10 min at 50 Hz against a running preview (memory, fps)    |
+| `npm run screenshots`             | Rewrites `docs/screenshots` (demo data)                    |
+| `npm run lint` / `lint:fix`       | ESLint, zero warnings allowed                              |
+| `npm run format` / `format:check` | Prettier                                                   |
+| `npm run typecheck`               | `tsc -b` (strict)                                          |
+| `npm run build`                   | Typecheck + production build to `dist/`                    |
 
 Run lint, typecheck and tests before saying a task is done.
 
@@ -45,7 +48,7 @@ src/data/          Dexie schema + repositories
 src/store/         Zustand stores (connection, session, patients, settings)
 src/lib/           utils, formatters, csv
 src/test/          Vitest setup
-tests/e2e/         Playwright specs
+tests/e2e/         Playwright specs (Demo mode); tests/pages/ release build; tests/screenshots/
 docs/              SOFTWARE_PLAN.md, PROTOCOL.md, protocol-vectors.json
 firmware/          ESP32 code (hardware track)
 ```
@@ -105,8 +108,10 @@ slots (`background`, `card`, `muted`, `destructive`, `ring`, `border`) map onto 
 - Dark mode is class-based (`html.dark`), stored in localStorage `sko-theme`.
 - When adding a shadcn component, read `src/components/ui/README.md` (accent hover fix).
 - Building blocks: `PageHeader`, `SectionCard`, `KpiCard`, `StatusBadge`, `ConnectionBadge`,
-  `EmptyState`, `ConfirmDialog` (`src/components`). Parts a later prompt wires up are marked
-  with `BuildNote` ("… arrives in Prompt N"); remove the note when that prompt lands.
+  `EmptyState`, `ConfirmDialog`, `Loading` / `LoadError` (`src/components`). Every page that
+  reads stored data shows all four states: loading, error, empty, data.
+- `tests/e2e/a11y.spec.ts` audits every screen (contrast, names, headings, focus, target size,
+  sideways scroll). Add new screens there.
 
 ## Domain notes
 
@@ -122,7 +127,7 @@ slots (`background`, `card`, `muted`, `destructive`, `ring`, `border`) map onto 
 
 ## Deploy
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests and build on every
-push. On `main` it deploys `dist/` to GitHub Pages with `BASE_PATH=/<repo>/`; the router
+CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests, build and the browser
+tests on every push. On `main` it deploys `dist/` to GitHub Pages with `BASE_PATH=/<repo>/`; the router
 reads `import.meta.env.BASE_URL`. In the GitHub repo, set Settings → Pages → Source to
 "GitHub Actions".

@@ -17,6 +17,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { KpiCard } from '@/components/KpiCard';
+import { Loading, LoadError } from '@/components/LoadState';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -72,12 +73,19 @@ export function ReportPage() {
   const { id } = useParams();
   const sessionId = Number(id);
   const valid = Number.isInteger(sessionId) && sessionId > 0;
-  const { data } = useLiveQuery(
+  const { data, error } = useLiveQuery(
     async () => (valid ? await getSessionReport(db, sessionId) : null),
     [sessionId, valid],
   );
 
-  if (data === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (data === undefined) {
+    return (
+      <>
+        <PageHeader title="Session report" />
+        {error ? <LoadError error={error} /> : <Loading />}
+      </>
+    );
+  }
   if (data === null) return <NotFound />;
   return <Report data={data} />;
 }
@@ -357,6 +365,9 @@ function Report({ data }: { data: SessionReportData }) {
             <Link to={`/progress/${patient.id}`}>Progress of {patient.code}</Link>
           </Button>
         )}
+        <Button variant="outline" asChild>
+          <Link to={`/validate?session=${session.id}`}>Validate this session</Link>
+        </Button>
         <ConfirmDialog
           trigger={
             <Button variant="ghost" className="text-danger-ink">

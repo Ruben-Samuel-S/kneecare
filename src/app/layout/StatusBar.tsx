@@ -26,7 +26,7 @@ function PatientChip() {
       to="/patients"
       className="flex min-w-0 items-center gap-2 rounded-input px-2 py-1.5 text-sm hover:bg-muted"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary dark:bg-accent/15 dark:text-accent">
+      <span className="hidden size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary md:grid dark:bg-accent/15 dark:text-accent">
         <UserRound className="size-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 leading-tight">
@@ -86,9 +86,9 @@ function RecIndicator() {
         )}
         aria-hidden="true"
       />
-      <span aria-hidden="true">
-        {recording === 'recording' ? 'REC' : recording === 'paused' ? 'PAUSED' : 'REC'}
-      </span>
+      <span aria-hidden="true">{recording === 'paused' ? 'PAUSED' : 'REC'}</span>
+      {/* Text, not only aria-label: live regions announce changed content. */}
+      <span className="sr-only">{label}</span>
     </span>
   );
 }
@@ -132,12 +132,15 @@ function ThemeToggle() {
       onClick={toggle}
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
     >
-      {theme === 'dark' ? <Sun /> : <Moon />}
+      {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
     </Button>
   );
 }
 
-/** Always-visible top bar: patient, timer, REC, connection, battery (plan 2.2). */
+/**
+ * Always-visible top bar: patient, timer, REC, connection, battery (plan 2.2).
+ * On phones it wraps to two rows: patient + connection, then the rest.
+ */
 export function StatusBar() {
   const status = useConnection((s) => s.status);
   const source = useConnection((s) => s.source);
@@ -145,18 +148,19 @@ export function StatusBar() {
   return (
     <header
       aria-label="Session status"
-      className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/75 md:px-6 print:hidden"
+      className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-card/90 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/75 md:px-6 print:hidden"
     >
       <PatientChip />
-      <div className="mx-1 hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
-      <div className="flex items-center gap-3">
+      <div className="mx-1 hidden h-8 w-px bg-border md:block" aria-hidden="true" />
+      <div className="order-2 flex items-center gap-3 px-2 md:order-none md:px-0">
         <SessionTimer />
         <RecIndicator />
       </div>
-      <div className="ml-auto flex items-center gap-3 md:gap-4">
-        <Link to="/device" className="rounded-full" aria-label="Device and connection">
-          <ConnectionBadge info={{ status, source }} />
-        </Link>
+      <Link to="/device" className="order-1 ml-auto rounded-full md:order-none">
+        <span className="sr-only">Device: </span>
+        <ConnectionBadge info={{ status, source }} />
+      </Link>
+      <div className="order-3 ml-auto flex items-center gap-3 md:order-none md:ml-1">
         <BatteryIndicator />
         <ThemeToggle />
       </div>

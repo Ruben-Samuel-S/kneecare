@@ -33,7 +33,7 @@ function Toast({ alert }: { alert: FaultAlert }) {
       <button
         type="button"
         onClick={() => dismiss(alert.id)}
-        className="rounded-sm text-muted-foreground hover:text-foreground"
+        className="grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:text-foreground"
         aria-label="Dismiss alert"
       >
         <X className="size-4" aria-hidden="true" />

@@ -5,3 +5,4 @@ export * from './patients';
 export * from './queries';
 export * from './schemas';
 export * from './sessions';
+export * from './validationRuns';

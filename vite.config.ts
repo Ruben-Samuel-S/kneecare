@@ -18,12 +18,15 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // UpdatePrompt asks before switching: never replace files under a running session.
+      registerType: 'prompt',
       injectRegister: 'auto',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'KNEECARE · Smart Knee Orthosis',
         short_name: 'KNEECARE',
+        lang: 'en',
+        categories: ['health', 'medical'],
         description:
           'Real-time gait monitoring and rehabilitation feedback for the smart knee brace.',
         theme_color: '#15397A',
@@ -32,8 +35,16 @@ export default defineConfig({
         start_url: '.',
         scope: '.',
         icons: [
-          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+          // PNGs come from scripts/gen-icons.mjs.
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
       },
       workbox: {
@@ -59,7 +70,9 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     css: false,
     // Lazy screens and the live engine are slower to load under coverage instrumentation.
-    testTimeout: 15_000,
+    testTimeout: 120_000, // whole-app tests on a laptop running on battery
+    // Each worker holds its own jsdom and app: one per core runs a 16 GB laptop out of memory.
+    maxWorkers: '50%',
     coverage: {
       provider: 'v8',
       include: ['src/core/**/*.ts'],

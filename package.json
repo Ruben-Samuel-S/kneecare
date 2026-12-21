@@ -1,7 +1,7 @@
 {
   "name": "smart-knee-orthosis",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "KNEECARE (Smart Knee Orthosis): real-time gait monitoring and rehabilitation feedback dashboard",
   "type": "module",
   "engines": {
@@ -19,7 +19,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
+    "test:pages": "playwright test -c playwright.pages.config.ts",
+    "perf": "node scripts/perf-check.mjs",
+    "screenshots": "playwright test --project=screenshots --workers=1",
+    "icons": "node scripts/gen-icons.mjs",
     "firmware:vectors": "node scripts/gen-firmware-vectors.mjs",
     "prepare": "husky"
   },
@@ -27,7 +31,6 @@
     "@fontsource-variable/inter": "^5.3.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cn": "^0.5.2",
     "dexie": "^4.4.7",
     "lucide-react": "^1.89.0",
     "radix-ui": "^1.8.4",

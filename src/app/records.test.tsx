@@ -7,6 +7,7 @@ import { useConnection } from '@/store/connection';
 import { liveHub } from '@/store/liveHub';
 import { useSession } from '@/store/session';
 import { sessionInput } from '@/test/sessionFixtures';
+import { loadPages } from '@/test/pages';
 import { AppRoutes } from './App';
 
 function renderAt(path: string) {
@@ -46,6 +47,8 @@ async function addPatient(code: string, swingMinDeg = 40) {
   if (!r.ok) throw new Error('fixture');
   return r.patient;
 }
+
+beforeAll(loadPages, 120_000);
 
 beforeEach(async () => {
   await liveHub.disconnect();
@@ -101,7 +104,7 @@ describe('Patients', () => {
     await user.click(within(edit).getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('≥ 45°')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Delete P-010' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete P-010' }));
     await user.click(await screen.findByRole('button', { name: 'Delete patient' }));
     expect(await screen.findByText('No patients yet')).toBeInTheDocument();
   });
@@ -159,9 +162,7 @@ describe('Session report', () => {
       expect(screen.getAllByText(/target ≥ 45°/).length).toBeGreaterThan(0);
 
       await user.type(screen.getByRole('textbox', { name: 'Therapist notes' }), 'Tired today');
-      expect(
-        await screen.findByText('Notes saved on this device', {}, { timeout: 3000 }),
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Notes saved on this device')).toBeInTheDocument();
       expect((await db.sessions.get(id))?.notes).toBe('Tired today');
 
       await user.click(screen.getByRole('button', { name: /Strides CSV/ }));

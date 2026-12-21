@@ -37,7 +37,11 @@ function LegFigureBase({ thighDeg = 0, kneeDeg = 0, side, ref, className }: LegF
 
   return (
     <figure className={cn('flex flex-col items-center gap-1', className)}>
-      <svg viewBox="0 0 180 200" className="h-full max-h-56 w-auto" aria-hidden="true">
+      <svg
+        viewBox="0 0 180 200"
+        className="h-full max-h-56 min-h-0 w-auto overflow-visible"
+        aria-hidden="true"
+      >
         {/* ground */}
         <line
           x1={10}

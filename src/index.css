@@ -69,6 +69,8 @@
    */
   --chart-line: #0b6fa4;
   --chart-band: rgb(11 111 164 / 0.16);
+  /* Second series (validation reference): told apart from the line in all colour visions. */
+  --chart-ref: #c2570c;
   --chart-target: var(--success-ink);
   --chart-fault: var(--danger);
   --chart-grid: var(--border);
@@ -100,6 +102,7 @@
 
   --chart-line: #00b0f0;
   --chart-band: rgb(0 176 240 / 0.18);
+  --chart-ref: #e07b1f;
   --chart-fault: #f87171;
 
   --secondary: #1e3a6e;
@@ -174,6 +177,7 @@
   }
   html {
     color-scheme: light;
+    scroll-padding-top: 5rem; /* keep focused elements clear of the sticky status bar */
   }
   html.dark {
     color-scheme: dark;
@@ -183,6 +187,17 @@
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* "Reduce motion": no spinning, pulsing or sliding. Live values still update. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -212,6 +227,7 @@
     --input: #cbd5e1;
     --chart-line: #0b6fa4;
     --chart-band: rgb(11 111 164 / 0.16);
+    --chart-ref: #c2570c;
     --chart-fault: #c0392b;
     color-scheme: light;
   }
@@ -220,6 +236,16 @@
   body {
     background: #ffffff;
     font-size: 12px;
+  }
+
+  /* Charts are sized for the screen: scale them to the width of the page. */
+  .recharts-responsive-container,
+  .recharts-responsive-container > div,
+  .recharts-wrapper,
+  .recharts-surface {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
   }
 
   [data-slot='card'],

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
+import { Loading, LoadError } from '@/components/LoadState';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -37,7 +38,7 @@ async function loadPatients() {
 
 /** Patients (plan 3.2): list, search, create/edit with targets, select for the session. */
 export function PatientsPage() {
-  const { data } = useLiveQuery(loadPatients, []);
+  const { data, error } = useLiveQuery(loadPatients, []);
   const active = useSession((s) => s.patient);
   const recording = useSession((s) => s.recording);
   const [query, setQuery] = useState('');
@@ -124,7 +125,11 @@ export function PatientsPage() {
         flush
       >
         {patients === undefined ? (
-          <p className="px-5 pb-5 text-sm text-muted-foreground">Loading…</p>
+          error ? (
+            <LoadError error={error} className="mx-5 mb-5" />
+          ) : (
+            <Loading className="px-5 pb-5" />
+          )
         ) : patients.length === 0 ? (
           <EmptyState
             icon={UserPlus}

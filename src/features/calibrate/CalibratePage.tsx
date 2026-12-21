@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { EmptyState } from '@/components/EmptyState';
+import { Loading } from '@/components/LoadState';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { Button } from '@/components/ui/button';
@@ -148,7 +149,17 @@ export function CalibratePage() {
 
       <Stepper current={ready ? step : -1} />
 
-      {!ready ? (
+      {status === 'connecting' || status === 'reconnecting' ? (
+        <SectionCard>
+          <Loading
+            label={
+              status === 'connecting'
+                ? 'Connecting to the brace…'
+                : 'Waiting for the brace to reconnect. This step starts again after that.'
+            }
+          />
+        </SectionCard>
+      ) : !ready ? (
         <SectionCard>
           <EmptyState
             icon={Cpu}

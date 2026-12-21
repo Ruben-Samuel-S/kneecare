@@ -121,7 +121,7 @@ describe('app shell', () => {
     await waitFor(() => expect(liveHub.recordedSamples).toBeGreaterThan(5));
     await userEvent.click(screen.getByRole('button', { name: /stop/i }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Session report' }, { timeout: 8000 }),
+      await screen.findByRole('heading', { level: 1, name: 'Session report' }),
     ).toBeInTheDocument();
     expect(useSession.getState().recording).toBe('idle');
     expect(await db.sessions.count()).toBe(1);
@@ -264,7 +264,7 @@ describe('Prompt 5 screens (demo brace)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /try demo mode/i }));
     expect(await screen.findByText('Step 1 of 3 · Sensor check')).toBeInTheDocument();
     const next = screen.getByRole('button', { name: /next: stand still/i });
-    await waitFor(() => expect(next).toBeEnabled(), { timeout: 8000 });
+    await waitFor(() => expect(next).toBeEnabled());
     expect(screen.getAllByText('Moving')).toHaveLength(2);
     await userEvent.click(next);
     expect(screen.getByText('Step 2 of 3 · Stand still · 3 s')).toBeInTheDocument();

@@ -80,7 +80,10 @@ export interface ValidationRunRecord {
   mae: number;
   rmse: number;
   maxErr: number;
-  r2: number;
+  /** Mean signed error, brace − reference (deg). */
+  bias: number;
+  /** Squared correlation; null when it is undefined (e.g. a constant reference). */
+  r2: number | null;
   n: number;
   createdAt: number;
 }

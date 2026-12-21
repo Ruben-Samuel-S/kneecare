@@ -1,5 +1,8 @@
+import { simulate } from '@/test/gaitHelpers';
+import { parseReferenceCsv, referenceSeries } from './reference';
 import {
   alignByCrossCorrelation,
+  braceKneeSeries,
   compareSeries,
   interpolateAt,
   pairSeries,
@@ -94,5 +97,69 @@ describe('alignByCrossCorrelation', () => {
     expect(v.offsetMs).toBe(0);
     expect(v.correlation).toBeNull();
     expect(v.n).toBe(3);
+  });
+});
+
+describe('wide searches and paused recordings', () => {
+  /** A walk that is not perfectly periodic, like a real one. */
+  const { samples } = simulate({ pattern: 'mixed', seed: 21 }, 40);
+  const brace = braceKneeSeries(samples);
+  const cut = (from: number, to: number, addDeg = 0): Series => {
+    const t: number[] = [];
+    const y: number[] = [];
+    for (let ti = from; ti <= to; ti += 1000 / 30) {
+      t.push(ti - from);
+      y.push(interpolateAt(brace, ti) + addDeg);
+    }
+    return { t, y };
+  };
+
+  it('finds a video that starts 12 s into the recording, and keeps a 2° bias', () => {
+    const ref = cut(12_000, 30_000, -2);
+    const v = validateAgainstReference(brace, ref, { maxLagMs: 30_000 });
+    expect(Math.abs(v.offsetMs - 12_000)).toBeLessThanOrEqual(2);
+    expect(v.n).toBe(ref.t.length);
+    expect(v.mae).toBeCloseTo(2, 1);
+    expect(v.bias).toBeCloseTo(2, 1);
+  });
+
+  it('never settles on a sliver of overlap', () => {
+    const ref = cut(10_000, 30_000);
+    const a = alignByCrossCorrelation(brace, ref, { maxLagMs: 60_000 })!;
+    expect(Math.abs(a.offsetMs - 10_000)).toBeLessThanOrEqual(2);
+    // Only lags with a tiny overlap are in reach here: no answer beats a wrong one.
+    const late: Series = { t: Array.from(ref.t, (t) => t + 45_000), y: ref.y };
+    expect(alignByCrossCorrelation(brace, late, { maxLagMs: 6000 })).toBeNull();
+  });
+
+  it('aligns a video much longer than the recording', () => {
+    const short = braceKneeSeries(samples.slice(500, 900)); // 8 s, from 10 s
+    const a = alignByCrossCorrelation(short, cut(0, 39_000), { maxLagMs: 30_000 })!;
+    expect(Math.abs(a.offsetMs + 10_000)).toBeLessThanOrEqual(2);
+  });
+
+  it('does not invent brace angles during a pause', () => {
+    const paused = braceKneeSeries([...samples.slice(0, 100), ...samples.slice(200, 300)]);
+    const ref: Series = { t: [1000, 3000, 5000], y: [0, 0, 0] };
+    expect(pairSeries(paused, ref).map((p) => p.t)).toEqual([1000, 5000]);
+  });
+
+  it('starts at zero and drops samples that go back in time', () => {
+    const [a, b, c] = samples;
+    const s = braceKneeSeries([a!, c!, b!]);
+    expect(Array.from(s.t)).toEqual([0, c!.t - a!.t]);
+    expect(braceKneeSeries([]).t).toHaveLength(0);
+  });
+
+  it('a reference 2° low, made from the same recording gives MAE 2.0', () => {
+    const csv = ['t_ms,knee_deg', ...samples.map((s) => `${s.t},${s.knee - 2}`)].join('\n');
+    const r = parseReferenceCsv(csv);
+    if (!r.ok) throw new Error(r.error);
+    const v = validateAgainstReference(brace, referenceSeries(r.points, { fromZero: true }));
+    expect(v.offsetMs).toBe(0);
+    expect(v.mae).toBeCloseTo(2, 6);
+    expect(v.rmse).toBeCloseTo(2, 6);
+    expect(v.maxErr).toBeCloseTo(2, 6);
+    expect(v.n).toBe(samples.length);
   });
 });

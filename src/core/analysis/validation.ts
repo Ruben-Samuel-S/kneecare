@@ -1,3 +1,4 @@
+import type { Sample } from '@/core/protocol';
 import { pearson } from './stats';
 
 /**
@@ -12,9 +13,28 @@ export interface Series {
   t: ArrayLike<number>;
   /** Angles (deg). */
   y: ArrayLike<number>;
+  /** Never interpolate across a gap longer than this (ms), e.g. a paused recording. */
+  maxGapMs?: number;
 }
 
-/** Linear interpolation at time tq. NaN outside the series or if it is empty. */
+/** Longest gap in the brace data that is still bridged: a few lost packets, not a pause. */
+export const BRACE_MAX_GAP_MS = 250;
+
+/** Knee angle of a recording, time in ms from its first sample (out-of-order samples dropped). */
+export function braceKneeSeries(samples: readonly Sample[]): Series {
+  const t: number[] = [];
+  const y: number[] = [];
+  const t0 = samples[0]?.t ?? 0;
+  for (const s of samples) {
+    const rel = s.t - t0;
+    if (t.length && rel <= t[t.length - 1]!) continue;
+    t.push(rel);
+    y.push(s.knee);
+  }
+  return { t, y, maxGapMs: BRACE_MAX_GAP_MS };
+}
+
+/** Linear interpolation at time tq. NaN outside the series, in a gap, or if it is empty. */
 export function interpolateAt(s: Series, tq: number): number {
   const n = Math.min(s.t.length, s.y.length);
   if (n === 0 || tq < s.t[0]! || tq > s.t[n - 1]!) return NaN;
@@ -27,7 +47,9 @@ export function interpolateAt(s: Series, tq: number): number {
   }
   const t0 = s.t[lo]!;
   const t1 = s.t[hi]!;
-  if (t1 === t0) return s.y[lo]!;
+  if (tq === t0 || t1 === t0) return s.y[lo]!;
+  if (tq === t1) return s.y[hi]!;
+  if (s.maxGapMs !== undefined && t1 - t0 > s.maxGapMs) return NaN;
   return s.y[lo]! + ((tq - t0) / (t1 - t0)) * (s.y[hi]! - s.y[lo]!);
 }
 
@@ -59,9 +81,38 @@ export interface AlignOptions {
   stepMs: number;
   /** Minimum overlapping points for a lag to count. */
   minPoints: number;
+  /**
+   * Minimum overlap as a share of the most that could overlap. Without it, a wide search can
+   * settle on a lag where only a few points overlap and correlate perfectly by chance.
+   */
+  minOverlap: number;
 }
 
-export const DEFAULT_ALIGN_OPTIONS: AlignOptions = { maxLagMs: 2000, stepMs: 20, minPoints: 5 };
+export const DEFAULT_ALIGN_OPTIONS: AlignOptions = {
+  maxLagMs: 2000,
+  stepMs: 20,
+  minPoints: 5,
+  minOverlap: 0.5,
+};
+
+/** Reference points used in the coarse scan; the final refinement uses all of them. */
+const COARSE_POINTS = 400;
+
+const spanMs = (s: Series, n: number) => (n > 1 ? s.t[n - 1]! - s.t[0]! : 0);
+
+/** Every k-th point, so at most about `max` remain. */
+function thin(s: Series, max: number): Series {
+  const n = Math.min(s.t.length, s.y.length);
+  const k = Math.ceil(n / max);
+  if (k <= 1) return s;
+  const t: number[] = [];
+  const y: number[] = [];
+  for (let i = 0; i < n; i += k) {
+    t.push(s.t[i]!);
+    y.push(s.y[i]!);
+  }
+  return { t, y };
+}
 
 export interface Alignment {
   offsetMs: number;
@@ -76,16 +127,26 @@ export function alignByCrossCorrelation(
   options: Partial<AlignOptions> = {},
 ): Alignment | null {
   const o = { ...DEFAULT_ALIGN_OPTIONS, ...options };
-  const score = (lag: number): number => {
-    const pairs = pairSeries(brace, ref, lag);
-    if (pairs.length < o.minPoints) return NaN;
-    return pearson(
-      pairs.map((p) => p.brace),
-      pairs.map((p) => p.ref),
-    );
+  const refN = Math.min(ref.t.length, ref.y.length);
+  const refSpan = spanMs(ref, refN);
+  const braceSpan = spanMs(brace, Math.min(brace.t.length, brace.y.length));
+  // A long video can only overlap a short recording for the recording's length.
+  const possible = refSpan > 0 ? Math.min(1, braceSpan / refSpan) : 1;
+
+  const scorer = (r: Series) => {
+    const need = Math.max(o.minPoints, o.minOverlap * possible * r.t.length);
+    return (lag: number): number => {
+      const pairs = pairSeries(brace, r, lag);
+      if (pairs.length < need) return NaN;
+      return pearson(
+        pairs.map((p) => p.brace),
+        pairs.map((p) => p.ref),
+      );
+    };
   };
 
   // 1. Coarse scan.
+  const score = scorer(thin(ref, COARSE_POINTS));
   const lags: number[] = [];
   const rs: number[] = [];
   for (let lag = -o.maxLagMs; lag <= o.maxLagMs; lag += o.stepMs) {
@@ -107,9 +168,15 @@ export function alignByCrossCorrelation(
   }
 
   // 3. Refine to 1 ms around the chosen peak (strict maximum).
-  let best: Alignment = { offsetMs: lags[pick]!, correlation: rs[pick]! };
-  for (let lag = best.offsetMs - o.stepMs; lag <= best.offsetMs + o.stepMs; lag++) {
-    const r = score(lag);
+  const fine = scorer(ref);
+  const centre = lags[pick]!;
+  const atCentre = fine(centre);
+  let best: Alignment = {
+    offsetMs: centre,
+    correlation: Number.isFinite(atCentre) ? atCentre : rs[pick]!,
+  };
+  for (let lag = centre - o.stepMs; lag <= centre + o.stepMs; lag++) {
+    const r = fine(lag);
     if (Number.isFinite(r) && r > best.correlation) best = { offsetMs: lag, correlation: r };
   }
   return best;

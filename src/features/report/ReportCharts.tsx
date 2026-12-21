@@ -62,7 +62,11 @@ export const GaitCycleChart = memo(function GaitCycleChart({
           height={HEIGHT}
           initialDimension={{ width: 600, height: HEIGHT }}
         >
-          <ComposedChart data={rows} margin={{ top: 8, right: 16, bottom: 4, left: -8 }}>
+          <ComposedChart
+            accessibilityLayer={false}
+            data={rows}
+            margin={{ top: 8, right: 16, bottom: 4, left: -8 }}
+          >
             <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis
               {...AXIS_PROPS}
@@ -195,7 +199,11 @@ export const StrideTrendChart = memo(function StrideTrendChart({
           height={HEIGHT}
           initialDimension={{ width: 600, height: HEIGHT }}
         >
-          <ComposedChart data={rows} margin={{ top: 8, right: 16, bottom: 4, left: -8 }}>
+          <ComposedChart
+            accessibilityLayer={false}
+            data={rows}
+            margin={{ top: 8, right: 16, bottom: 4, left: -8 }}
+          >
             <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis
               {...AXIS_PROPS}

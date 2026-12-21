@@ -58,7 +58,7 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <p className="hidden px-5 pb-5 text-xs font-medium tracking-wide text-sidebar-foreground/60 lg:block">
+      <p className="hidden px-5 pb-5 text-xs font-medium tracking-wide text-sidebar-foreground/75 lg:block">
         Monitor · Analyse · Improve
       </p>
     </aside>

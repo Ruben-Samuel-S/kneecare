@@ -12,6 +12,7 @@ import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { EmptyState } from '@/components/EmptyState';
 import { KpiCard } from '@/components/KpiCard';
+import { Loading, LoadError } from '@/components/LoadState';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ import { compareTrend } from '@/lib/trend';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { TrendChart, type TrendPoint } from './TrendChart';
 
-const SHORT_DATE = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const SOURCE_LABEL = { ble: 'Brace', demo: 'Demo', replay: 'Replay' } as const;
 
 function PatientPicker({ patients }: { patients: PatientRecord[] }) {
@@ -88,7 +89,7 @@ function trendPoints(sessions: readonly SessionRecord[], key: Metric): TrendPoin
 export function ProgressPage() {
   const { pid } = useParams();
   const patientId = pid === undefined ? null : Number(pid);
-  const { data } = useLiveQuery(async () => {
+  const { data, error } = useLiveQuery(async () => {
     if (patientId === null) {
       return { patients: await listPatients(db), patient: null, sessions: [] };
     }
@@ -97,7 +98,14 @@ export function ProgressPage() {
     return { patients: [], patient: patient ?? null, sessions };
   }, [patientId]);
 
-  if (data === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (data === undefined) {
+    return (
+      <>
+        <PageHeader title="Rehabilitation progress" />
+        {error ? <LoadError error={error} /> : <Loading />}
+      </>
+    );
+  }
 
   if (patientId === null) {
     return (

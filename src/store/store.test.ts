@@ -49,24 +49,26 @@ describe('connection store', () => {
 describe('live store', () => {
   beforeEach(() => useLive.getState().resetLive());
 
-  it('applies worker updates and keeps the last three alerts', () => {
-    const fault = (v: number) => ({
-      type: 'stiff-knee' as const,
+  it('applies worker updates and keeps the newest alert of each fault type', () => {
+    const fault = (v: number, type: 'stiff-knee' | 'hyperextension' = 'stiff-knee') => ({
+      type,
       t: v,
       valueDeg: v,
       limitDeg: 40,
       strideIdx: null,
     });
     const kpis = { ...EMPTY_KPIS, strides: 4 };
-    useLive.getState().applyUpdate({ strides: [], faults: [fault(1), fault(2)], kpis });
+    useLive
+      .getState()
+      .applyUpdate({ strides: [], faults: [fault(1), fault(2, 'hyperextension')], kpis });
     useLive.getState().applyUpdate({ strides: [], faults: [fault(3), fault(4)], kpis });
     const s = useLive.getState();
     expect(s.kpis.strides).toBe(4);
-    expect(s.alerts.map((a) => a.fault.valueDeg)).toEqual([2, 3, 4]);
+    expect(s.alerts.map((a) => a.fault.valueDeg)).toEqual([2, 4]);
     useLive.getState().dismissAlert(s.alerts[0]!.id);
-    expect(useLive.getState().alerts).toHaveLength(2);
+    expect(useLive.getState().alerts).toHaveLength(1);
     useLive.getState().applyUpdate({ strides: [], faults: [], kpis: EMPTY_KPIS });
-    expect(useLive.getState().alerts).toHaveLength(2);
+    expect(useLive.getState().alerts).toHaveLength(1);
   });
 });
 

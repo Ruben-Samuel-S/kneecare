@@ -5,11 +5,23 @@ import { afterEach, vi } from 'vitest';
 
 // Screens are lazy-loaded (the report one with Recharts): the first import can be slow on a
 // busy or coverage-instrumented run.
-configure({ asyncUtilTimeout: 10_000 });
+configure({ asyncUtilTimeout: 30_000 });
+
+// The PWA plugin's virtual module exists only in a real Vite build.
+vi.mock('virtual:pwa-register/react', () => ({
+  useRegisterSW: vi.fn(() => ({
+    needRefresh: [false, vi.fn()],
+    offlineReady: [false, vi.fn()],
+    updateServiceWorker: vi.fn(),
+  })),
+}));
 
 afterEach(() => {
   cleanup();
 });
+
+// jsdom has no layout, so nothing to scroll.
+window.scrollTo = () => undefined;
 
 // jsdom has no matchMedia; the theme code needs it.
 if (!window.matchMedia) {

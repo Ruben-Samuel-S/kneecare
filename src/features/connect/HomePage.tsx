@@ -14,6 +14,7 @@ import { BluetoothUnsupported } from '@/components/BluetoothUnsupported';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { KpiCard } from '@/components/KpiCard';
+import { Loading, LoadError } from '@/components/LoadState';
 import { SectionCard } from '@/components/SectionCard';
 import { Button } from '@/components/ui/button';
 import {
@@ -103,7 +104,7 @@ function DeviceCard() {
 }
 
 function RecentSessions({ onDemo }: { onDemo: () => void }) {
-  const { data: rows } = useLiveQuery(() => getRecentSessions(db, 5), []);
+  const { data: rows, error } = useLiveQuery(() => getRecentSessions(db, 5), []);
 
   return (
     <SectionCard
@@ -112,7 +113,11 @@ function RecentSessions({ onDemo }: { onDemo: () => void }) {
       flush
     >
       {rows === undefined ? (
-        <p className="px-5 pb-5 text-sm text-muted-foreground">Loading…</p>
+        error ? (
+          <LoadError error={error} className="mx-5 mb-5" />
+        ) : (
+          <Loading className="px-5 pb-5" />
+        )
       ) : rows.length === 0 ? (
         <EmptyState
           as="h3"

@@ -25,8 +25,13 @@ export interface SessionResult {
   saveError: string | null;
 }
 
-/** Most alerts on screen at once; older ones drop off. */
-const MAX_ALERTS = 3;
+/**
+ * One alert per fault type, the newest: a patient with a fault on every stride would otherwise
+ * bury the numbers (and a screen reader) in repeats. The fault counts are in the KPIs.
+ */
+function newestPerType(alerts: readonly FaultAlert[]): FaultAlert[] {
+  return alerts.filter((a, i) => !alerts.some((b, k) => k > i && b.fault.type === a.fault.type));
+}
 
 interface LiveState {
   /** Running KPIs from the analysis worker (changes once per stride, not per sample). */
@@ -54,7 +59,7 @@ export const useLive = create<LiveState>()((set) => ({
       kpis,
       lastStride: strides.at(-1) ?? s.lastStride,
       alerts: faults.length
-        ? [...s.alerts, ...faults.map((fault) => ({ id: nextAlertId++, fault }))].slice(-MAX_ALERTS)
+        ? newestPerType([...s.alerts, ...faults.map((fault) => ({ id: nextAlertId++, fault }))])
         : s.alerts,
     })),
   dismissAlert: (id) => set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),

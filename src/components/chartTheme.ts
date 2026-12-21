@@ -6,6 +6,7 @@
 export const CHART = {
   line: 'var(--chart-line)',
   band: 'var(--chart-band)',
+  ref: 'var(--chart-ref)',
   target: 'var(--chart-target)',
   fault: 'var(--chart-fault)',
   grid: 'var(--chart-grid)',

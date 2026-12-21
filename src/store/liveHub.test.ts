@@ -77,7 +77,7 @@ describe('LiveHub', () => {
     expect(kpis.strides).toBeGreaterThan(5);
     expect(kpis.stiffKneeCount).toBeGreaterThan(0);
     expect(useLive.getState().alerts.length).toBeGreaterThan(0);
-    expect(useLive.getState().alerts.length).toBeLessThanOrEqual(3);
+    expect(useLive.getState().alerts.length).toBeLessThanOrEqual(2);
     expect(hub.events.some((e) => e.type === 'heelStrike')).toBe(true);
     expect(hub.mark()).not.toBeNull();
 

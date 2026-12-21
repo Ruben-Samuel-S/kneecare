@@ -1,41 +1,86 @@
-import type { LucideIcon } from 'lucide-react';
-import {
-  Crosshair,
-  FileUp,
-  ListChecks,
-  Ruler,
-  Sigma,
-  SlidersHorizontal,
-  Target,
-  TrendingUp,
-} from 'lucide-react';
-import { Link } from 'react-router';
-import { BuildNote } from '@/components/BuildNote';
+import { ListChecks } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { EmptyState } from '@/components/EmptyState';
-import { KpiCard } from '@/components/KpiCard';
+import { Loading, LoadError } from '@/components/LoadState';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { Button } from '@/components/ui/button';
-import { db } from '@/data';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { db, getRecentSessions, loadSessionSamples, type SessionRow } from '@/data';
+import { formatDateTime, formatElapsed } from '@/lib/format';
 import { useLiveQuery } from '@/lib/useLiveQuery';
+import { Comparison, type ComparisonProps } from './Comparison';
+import { RunHistory } from './RunHistory';
 
-const STEPS: readonly { title: string; text: string; icon: LucideIcon }[] = [
-  { title: 'Choose a session', text: 'A recorded walk from this device.', icon: ListChecks },
-  {
-    title: 'Import reference',
-    text: 'Kinovea CSV (time, angle) or goniometer readings typed in.',
-    icon: FileUp,
-  },
-  {
-    title: 'Align and compare',
-    text: 'Auto-align by cross-correlation, fine-tune the offset, read the errors.',
-    icon: SlidersHorizontal,
-  },
-];
+const SOURCE_LABEL = { ble: 'brace', demo: 'demo', replay: 'replay' } as const;
 
-/** Validation tool (plan 3.7): brace vs video/goniometer. Working tool arrives in Prompt 7. */
+function sessionLabel(s: SessionRow): string {
+  return [
+    s.patientCode ?? 'No patient',
+    formatDateTime(s.startedAt),
+    ...(s.durationS === null ? [] : [formatElapsed(s.durationS * 1000)]),
+    SOURCE_LABEL[s.source],
+  ].join(' · ');
+}
+
+async function loadSession(id: number): Promise<ComparisonProps | null> {
+  const session = await db.sessions.get(id);
+  if (!session) return null;
+  const { samples } = await loadSessionSamples(db, id);
+  const patient = session.patientId === null ? null : await db.patients.get(session.patientId);
+  return { session, samples, patientCode: patient?.code ?? null };
+}
+
+/**
+ * Loads the raw samples of the chosen session, then hands over to the comparison. Loaded once,
+ * not as a live query: a recording never changes, and decoding a long one again is slow.
+ */
+function SessionComparison({ id }: { id: number }) {
+  const [{ data, error }, setState] = useState<{
+    data?: ComparisonProps | null;
+    error?: unknown;
+  }>({});
+
+  useEffect(() => {
+    let current = true;
+    loadSession(id).then(
+      (data) => current && setState({ data }),
+      (error: unknown) => current && setState({ error }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [id]);
+
+  if (error) {
+    return (
+      <p role="alert" className="text-sm font-medium text-danger-ink">
+        Could not load this session: {error instanceof Error ? error.message : String(error)}
+      </p>
+    );
+  }
+  if (data === undefined) return <Loading label="Loading the recording…" />;
+  if (!data || data.samples.length < 2) {
+    return (
+      <SectionCard>
+        <EmptyState
+          icon={ListChecks}
+          title={data ? 'No raw data in this session' : 'Session not found'}
+          description="Choose another session to compare."
+        />
+      </SectionCard>
+    );
+  }
+  return <Comparison {...data} />;
+}
+
+/** Validation tool (plan 3.7): brace vs Kinovea video or goniometer. */
 export function ValidatePage() {
-  const { data: sessionCount } = useLiveQuery(() => db.sessions.count(), []);
+  const { data: sessions, error } = useLiveQuery(() => getRecentSessions(db, 500), []);
+  const [params, setParams] = useSearchParams();
+  const id = Number(params.get('session')) || null;
 
   return (
     <>
@@ -43,50 +88,18 @@ export function ValidatePage() {
         title="Validation"
         description="Check the brace's knee angle against a reference: video analysis (Kinovea) or a goniometer."
       />
-      <BuildNote className="self-start">Importing and comparing arrives in Prompt 7</BuildNote>
 
-      <ol className="grid gap-4 md:grid-cols-3" aria-label="Validation steps">
-        {STEPS.map((s, i) => {
-          const Icon = s.icon;
-          return (
-            <li key={s.title} className="flex gap-3 rounded-card border bg-card p-5 shadow-soft">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground">
-                {i + 1}
-              </span>
-              <div>
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                  {s.title}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiCard label="MAE" value={null} unit="°" icon={Target} hint="Mean absolute error" />
-        <KpiCard
-          label="RMSE"
-          value={null}
-          unit="°"
-          icon={Sigma}
-          tone="accent"
-          hint="Root mean square error"
-        />
-        <KpiCard label="Max error" value={null} unit="°" icon={Ruler} tone="warning" />
-        <KpiCard label="Points (n)" value={null} icon={Crosshair} tone="success" />
-        <KpiCard
-          label="R²"
-          value={null}
-          icon={TrendingUp}
-          hint="Squared correlation, brace vs reference"
-        />
-      </div>
-
-      <SectionCard title="Brace vs reference">
-        {sessionCount === 0 ? (
+      <SectionCard
+        title="1. Choose a session"
+        description="For video, film from the side while recording. A quick knee bend at the start helps to align the clocks."
+      >
+        {sessions === undefined ? (
+          error ? (
+            <LoadError error={error} />
+          ) : (
+            <Loading />
+          )
+        ) : sessions.length === 0 ? (
           <EmptyState
             icon={ListChecks}
             title="No recorded sessions"
@@ -97,13 +110,28 @@ export function ValidatePage() {
             </Button>
           </EmptyState>
         ) : (
-          <EmptyState
-            icon={TrendingUp}
-            title="Choose a session to start"
-            description="The scatter plot (brace vs reference) and error-over-time chart appear here."
-          />
+          <div className="flex max-w-xl flex-col gap-1.5">
+            <Label htmlFor="validate-session">Recorded session</Label>
+            <NativeSelect
+              id="validate-session"
+              value={id ?? ''}
+              onChange={(e) =>
+                setParams(e.target.value ? { session: e.target.value } : {}, { replace: true })
+              }
+            >
+              <option value="">Choose a session…</option>
+              {sessions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {sessionLabel(s)}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
         )}
       </SectionCard>
+
+      {id !== null && <SessionComparison key={id} id={id} />}
+      <RunHistory />
     </>
   );
 }
