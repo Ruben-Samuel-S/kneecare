@@ -3,10 +3,14 @@ import type { Page } from '@playwright/test';
 /**
  * Fills the browser's database with one patient, three improving sessions and a validation
  * run, through the app's own modules (the dev server serves them). Open a page first.
+ * `brace` marks the last session as recorded with the real brace (shows the backup reminder).
  * Returns the ids; reload or navigate to see the data.
  */
-export async function seedData(page: Page): Promise<{ patient: number; session: number }> {
-  return page.evaluate(async () => {
+export async function seedData(
+  page: Page,
+  { brace = false } = {},
+): Promise<{ patient: number; session: number }> {
+  return page.evaluate(async (isBrace) => {
     const load = (path: string) => import(/* @vite-ignore */ path);
     const { db, createPatient, saveSession, saveValidationRun } = await load('/src/data/index.ts');
     const { sessionInput } = await load('/src/test/sessionFixtures.ts');
@@ -43,6 +47,7 @@ export async function seedData(page: Page): Promise<{ patient: number; session: 
       offsetMs: 1240,
       points: [],
     });
+    if (isBrace) await db.sessions.update(session, { source: 'ble' });
     return { patient, session };
-  });
+  }, brace);
 }

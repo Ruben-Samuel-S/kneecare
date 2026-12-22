@@ -123,6 +123,8 @@ slots (`background`, `card`, `muted`, `destructive`, `ring`, `border`) map onto 
   sample: live (in the worker via `AnalysisHost`), replay and saved sessions
   (`analyzeSamples`). Do not write a second batch path; packet event bits are not used.
 - Patients are stored by code (`P-001`), never full name. All data stays on the device.
+- `src/lib/storage.ts` asks the browser for persistent storage after each saved session and
+  tracks the last backup. Home and Settings remind only about brace sessions, not demo walks.
 - Web Bluetooth needs Chrome/Edge (not iOS/Safari). Demo mode must always work without it.
 
 ## Deploy

@@ -6,6 +6,7 @@ import { createPatient, db, saveSession } from '@/data';
 import { useConnection } from '@/store/connection';
 import { liveHub } from '@/store/liveHub';
 import { useSession } from '@/store/session';
+import { useSettings } from '@/store/settings';
 import { sessionInput } from '@/test/sessionFixtures';
 import { loadPages } from '@/test/pages';
 import { AppRoutes } from './App';
@@ -213,6 +214,64 @@ describe('Progress', () => {
     expect(screen.getAllByText(/vs first session/).length).toBeGreaterThan(0);
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(3);
+  });
+});
+
+describe('Data protection', () => {
+  const setBackup = (at: number | null) => useSettings.setState({ lastBackupAt: at });
+  beforeEach(() => setBackup(null));
+  afterEach(() => {
+    setBackup(null);
+    localStorage.clear();
+    Object.defineProperty(navigator, 'storage', { value: undefined, configurable: true });
+  });
+
+  it('Home reminds about brace sessions without a backup, not about demo walks', async () => {
+    await saveSession(db, sessionInput({ seconds: 6 }));
+    const { unmount } = renderAt('/');
+    expect(await screen.findByRole('link', { name: 'No patient' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Backup reminder' })).not.toBeInTheDocument();
+    unmount();
+
+    await saveSession(db, { ...sessionInput({ seconds: 6 }), source: 'ble' });
+    renderAt('/');
+    expect(await screen.findByRole('region', { name: 'Backup reminder' })).toHaveTextContent(
+      '1 brace session has no backup. It is stored only in this browser.',
+    );
+  });
+
+  it('Settings clears the reminder after a backup and asks the browser to keep the data', async () => {
+    await saveSession(db, { ...sessionInput({ seconds: 6 }), source: 'ble' });
+    let kept = false;
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        persisted: async () => kept,
+        persist: async () => (kept = true),
+        estimate: async () => ({ usage: 1_400_000, quota: 120_000_000_000 }),
+      },
+    });
+    const downloads = captureDownloads();
+    const user = userEvent.setup();
+    try {
+      renderAt('/settings');
+      expect(await screen.findByText('Not protected')).toBeInTheDocument();
+      expect(screen.getByText('1.4 MB of 120 GB')).toBeInTheDocument();
+      expect(await screen.findByText('1 brace session not backed up')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Protect data' }));
+      expect(await screen.findByText('Protected')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Protect data' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /Export all/ }));
+      await waitFor(() =>
+        expect(screen.queryByText('1 brace session not backed up')).not.toBeInTheDocument(),
+      );
+      expect(useSettings.getState().lastBackupAt).not.toBeNull();
+      expect(localStorage.getItem('sko-last-backup')).not.toBeNull();
+    } finally {
+      downloads.restore();
+    }
   });
 });
 

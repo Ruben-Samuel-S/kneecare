@@ -4,6 +4,7 @@ import {
   Bluetooth,
   ClipboardList,
   Footprints,
+  HardDriveDownload,
   PlayCircle,
   Users,
 } from 'lucide-react';
@@ -27,12 +28,14 @@ import {
 } from '@/components/ui/table';
 // Direct imports keep the backup/validation code (Zod) out of the first page's bundle.
 import { db } from '@/data/db';
-import { getHomeStats, getRecentSessions } from '@/data/queries';
+import { countBraceSessionsSince, getHomeStats, getRecentSessions } from '@/data/queries';
 import { isWebBluetoothSupported } from '@/lib/browser';
 import { formatDateTime, formatElapsed, formatNumber } from '@/lib/format';
+import { isBackupDue } from '@/lib/storage';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useConnection } from '@/store/connection';
 import { connectBrace, disconnectLive, preloadLive, startDemo } from '@/store/liveActions';
+import { useSettings } from '@/store/settings';
 import { HeroIllustration } from './HeroIllustration';
 
 /** Signal state for the device card: link state plus whether data is actually arriving. */
@@ -100,6 +103,37 @@ function DeviceCard() {
         </Button>
       </div>
     </SectionCard>
+  );
+}
+
+/** Shown when walks recorded with the brace exist only in this browser. */
+function BackupReminder() {
+  const lastBackupAt = useSettings((s) => s.lastBackupAt);
+  const { data: count = 0 } = useLiveQuery(
+    () => countBraceSessionsSince(db, lastBackupAt),
+    [lastBackupAt],
+  );
+  if (!isBackupDue(count, lastBackupAt)) return null;
+  return (
+    <section
+      aria-label="Backup reminder"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-warning/40 bg-warning/10 px-5 py-4 text-sm"
+    >
+      <HardDriveDownload className="size-5 shrink-0 text-warning-ink" aria-hidden="true" />
+      <p className="min-w-44 flex-1">
+        <span className="font-semibold">
+          {count} brace {count === 1 ? 'session has' : 'sessions have'} no backup.
+        </span>{' '}
+        {lastBackupAt === null
+          ? `${count === 1 ? 'It is' : 'They are'} stored only in this browser.`
+          : `Last backup: ${formatDateTime(lastBackupAt)}.`}
+      </p>
+      <Button asChild size="sm" variant="outline">
+        <Link to="/settings">
+          Back up in Settings <ArrowRight aria-hidden="true" />
+        </Link>
+      </Button>
+    </section>
   );
 }
 
@@ -247,6 +281,8 @@ export function HomePage() {
 
         <DeviceCard />
       </div>
+
+      <BackupReminder />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <KpiCard label="Patients" value={stats?.patients ?? null} icon={Users} />

@@ -61,11 +61,15 @@ for (const theme of ['light', 'dark'] as const) {
     await setTheme(page, theme);
     const { found, check } = collector(page);
     await page.goto('/');
-    const ids = await seedData(page);
+    const ids = await seedData(page, { brace: true });
 
     await page.goto('/');
     await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Backup reminder' })).toBeVisible();
     await check('home');
+    await page.goto('/settings');
+    await expect(page.getByText('1 brace session not backed up')).toBeVisible();
+    await check('settings');
     await page.goto(`/session/${ids.session}`);
     await expect(page.locator('.recharts-surface').first()).toBeVisible();
     await check('report');
@@ -146,7 +150,7 @@ test('the audit itself catches problems', async ({ page }) => {
 test('no page scrolls sideways on a phone or a tablet', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/');
-  const ids = await seedData(page);
+  const ids = await seedData(page, { brace: true });
   const wide: string[] = [];
   for (const width of [360, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 });

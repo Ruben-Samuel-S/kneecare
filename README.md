@@ -160,8 +160,10 @@ Gaps in the sequence number count as dropped packets. Broken packets are counted
 ## Privacy
 
 Patients are stored by code only. Sessions stay in the browser's storage on this device: there is
-no server, account or tracking. Clearing the browser's site data deletes them, so download a
-backup in **Settings** first.
+no server, account or tracking. KNEECARE asks the browser to keep the data when the disk runs
+low; **Settings** shows whether it agreed. Clearing the browser's site data still deletes
+everything, so download a backup in **Settings** regularly. Home reminds you when sessions
+recorded with the brace have none.
 
 ## Deploy
 

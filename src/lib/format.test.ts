@@ -1,7 +1,15 @@
 import { isWebBluetoothSupported } from './browser';
-import { formatElapsed, formatNumber, sideLabel, formatDateTime } from './format';
+import { formatBytes, formatElapsed, formatNumber, sideLabel, formatDateTime } from './format';
 
 describe('format', () => {
+  it('sizes', () => {
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(1500)).toBe('1.5 kB');
+    expect(formatBytes(9_960_000)).toBe('10 MB');
+    expect(formatBytes(999_600)).toBe('1.0 MB');
+    expect(formatBytes(120e9)).toBe('120 GB');
+  });
+
   it('elapsed time', () => {
     expect(formatElapsed(0)).toBe('00:00');
     expect(formatElapsed(392_400)).toBe('06:32');

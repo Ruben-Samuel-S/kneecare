@@ -30,6 +30,18 @@ export function formatDateTime(epochMs: number): string {
   });
 }
 
+/** "1.4 MB": decimal units, as browsers and phones show them. */
+export function formatBytes(bytes: number): string {
+  const units = ['B', 'kB', 'MB', 'GB', 'TB'];
+  let value = Math.max(0, bytes);
+  let i = 0;
+  while (value >= 999.5 && i < units.length - 1) {
+    value /= 1000;
+    i++;
+  }
+  return `${formatNumber(value, i > 0 && value < 9.95 ? 1 : 0)} ${units[i]}`;
+}
+
 export function sideLabel(side: 'L' | 'R'): string {
   return side === 'L' ? 'Left leg' : 'Right leg';
 }

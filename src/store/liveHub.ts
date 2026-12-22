@@ -35,6 +35,7 @@ import {
 } from '@/core/workers';
 import { db, type CalibrationInfo } from '@/data/db';
 import { saveSession, type SaveSessionInput } from '@/data/sessions';
+import { protectStorage } from '@/lib/storage';
 import { DISCONNECTED, useConnection } from './connection';
 import { useLive, type SessionResult } from './live';
 import { useSession } from './session';
@@ -264,6 +265,7 @@ export class LiveHub {
     try {
       const sessionId = await this.save(input);
       this.unsaved = null;
+      void protectStorage(); // there is data worth keeping now
       return { sessionId, saveError: null };
     } catch (err) {
       return {

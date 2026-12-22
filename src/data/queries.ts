@@ -22,6 +22,19 @@ export async function getHomeStats(d: KneecareDB, now = Date.now()): Promise<Hom
   return { patients, sessions, stridesThisWeek };
 }
 
+/**
+ * Brace sessions that ended after `since` (all when null), so the last backup lacks them.
+ * Demo walks and replays don't count: they can be made again.
+ */
+export async function countBraceSessionsSince(
+  d: KneecareDB,
+  since: number | null,
+): Promise<number> {
+  return d.sessions
+    .filter((s) => s.source === 'ble' && (s.endedAt ?? s.startedAt) > (since ?? 0))
+    .count();
+}
+
 export interface SessionRow {
   id: number;
   patientCode: string | null;
